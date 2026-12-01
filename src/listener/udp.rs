@@ -174,7 +174,7 @@ impl vetis::listener::Listener for UdpListener {
         {
             let udp_stream = new_conn
                 .await
-                .map_err(|e| VetisError::worker(e.to_compact_string()))?;
+                .map_err(|e| VetisError::udp(e.to_compact_string()))?;
 
             let client_addr = udp_stream.remote_address();
             let service = HttpService::new(hosts.clone(), client_addr, self.logger.clone());
@@ -198,7 +198,7 @@ impl vetis::listener::Listener for UdpListener {
                     }
                     res = builder.serve_connection(udp_stream, service, logger.clone()) => {
                         conns.pin().remove(&client_addr);
-                        res.map_err(|e| VetisError::worker(e.to_compact_string()))
+                        res.map_err(|e| VetisError::tls(e.to_compact_string()))
                     }
                 }
             });
@@ -285,7 +285,7 @@ impl Builder {
 
         if let Err(err) = response {
             error!(logger, "Error serving connection: {:?}", err);
-            return Err(VetisError::worker(err.to_compact_string()));
+            return Err(VetisError::tls(err.to_compact_string()));
         }
 
         Ok(())
@@ -309,7 +309,7 @@ impl Builder {
 
         if let Err(err) = response {
             error!(logger, "Error serving connection: {:?}", err);
-            return Err(VetisError::worker(err.to_compact_string()));
+            return Err(VetisError::tls(err.to_compact_string()));
         }
 
         if let Ok(response) = response {
@@ -343,7 +343,7 @@ impl Builder {
                         send_stream
                             .send_data(bytes)
                             .await
-                            .map_err(|e| VetisError::worker(e.to_compact_string()))?;
+                            .map_err(|e| VetisError::tls(e.to_compact_string()))?;
                     }
                 }
             }
@@ -351,7 +351,7 @@ impl Builder {
             send_stream
                 .finish()
                 .await
-                .map_err(|e| VetisError::worker(e.to_compact_string()))?;
+                .map_err(|e| VetisError::tls(e.to_compact_string()))?;
         }
 
         Ok(())
@@ -372,12 +372,12 @@ impl Builder {
             .max_webtransport_sessions(1)
             .build(QuinnConnection::new(conn))
             .await
-            .map_err(|e| VetisError::worker(e.to_compact_string()))?;
+            .map_err(|e| VetisError::tls(e.to_compact_string()))?;
 
         while let Some(resolver) = h3_conn
             .accept()
             .await
-            .map_err(|e| VetisError::worker(e.to_compact_string()))?
+            .map_err(|e| VetisError::tls(e.to_compact_string()))?
         {
             if let Ok((req, stream)) = resolver
                 .resolve_request()

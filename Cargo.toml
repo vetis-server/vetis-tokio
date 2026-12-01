@@ -19,7 +19,7 @@ unused_dependencies = "deny"
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tarpaulin)']}
 
 [package.metadata.cargo-machete]
-ignored = ["futures-rustls", "peekable"]
+ignored = ["h3", "quinn"]
 
 [package.metadata.docs.rs]
 all-features = true
@@ -46,10 +46,9 @@ http3 = [
 ]
 
 [dependencies]
-bytes = "1.12.1"
-cel = "0.16.0"
+bytes = "1.12.2"
+cel = "0.16.1"
 compact_str = { version = "0.10.0", features = ["serde", "smallvec"] }
-crossfire = { version = "3.1.22", features = ["tokio"] }
 futures-util = { version = "0.3.32" }
 h3 = { version = "0.0.8", optional = true, default-features = false }
 h3-quinn = { version = "0.0.10", optional = true, default-features = false }
@@ -59,17 +58,16 @@ hyper = { version = "1.12.0", default-features = false, features = [
   "http1",
   "server",
 ] }
-hyper-body-utils = { version = "0.1.18", default-features = false }
+hyper-body-utils = { version = "0.1.19", default-features = false }
 hyper-util = { version = "0.1.21", default-features = false, features = [
   "server",
   "http1",
   "tokio",
 ] }
-log = "0.4.34"
 papaya = "0.2.5"
 peekable = { version = "0.6.2", features = ["tokio"] }
 quinn = { version = "0.11.12", optional = true, default-features = false }
-rand = { version = "0.10.3", default-features = false }
+rand = { version = "0.10.4", default-features = false }
 rustls = { version = "0.23.46", optional = true, default-features = false, features = [
   "hashbrown",
   "tls12",
@@ -84,6 +82,7 @@ tokio = { version = "1.54.1", features = [
   "rt-multi-thread",
 ], default-features = false }
 tokio-rustls = { version = "0.26.6", optional = true, default-features = false }
+tracing = "0.1.44"
 typetag = "0.2.22"
 vetis = { path = "../vetis/vetis", default-features = false, features = ["multi-threaded"] }
 vetis-matchers = { path = "../vetis-matchers" }

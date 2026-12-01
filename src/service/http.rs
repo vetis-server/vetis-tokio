@@ -6,17 +6,16 @@ use http::{
 use hyper::{body::Incoming, service::Service};
 use hyper_body_utils::HttpBody;
 use std::net::SocketAddr;
+use tracing::{debug, error};
 use vetis::{
-    LogSender, VetisFutureResult, VetisHosts, debug, error,
+    VetisFutureResult, VetisHosts,
     errors::{RuntimeError, VetisError},
-    log::Logger,
 };
 
 /// HttpService is responsible for process HTTP1 and HTTP2 client requests
 pub(crate) struct HttpService<H> {
     hosts: VetisHosts<H>,
     client_addr: SocketAddr,
-    logger: Option<Logger<LogSender>>,
 }
 
 unsafe impl<H> Send for HttpService<H> {}
@@ -27,12 +26,8 @@ where
     H: vetis::host::Host,
 {
     /// Create a new HttpService
-    pub fn new(
-        hosts: VetisHosts<H>,
-        client_addr: SocketAddr,
-        logger: Option<Logger<LogSender>>,
-    ) -> Self {
-        HttpService { hosts: hosts.clone(), client_addr, logger }
+    pub fn new(hosts: VetisHosts<H>, client_addr: SocketAddr) -> Self {
+        HttpService { hosts: hosts.clone(), client_addr }
     }
 }
 
@@ -48,12 +43,10 @@ where
 
     fn call(&self, mut req: http::request::Request<Incoming>) -> Self::Future {
         let hosts = self.hosts.clone();
-        let logger = self.logger.clone();
         req.extensions_mut()
             .insert(
                 self.client_addr
-                    .ip()
-                    .clone(),
+                    .ip(),
             );
         let future = async move {
             let Some(hostname) = req
@@ -70,7 +63,7 @@ where
                         .map(|h| h.to_string())
                 })
             else {
-                error!(logger, "No hostname found in request");
+                error!("No hostname found in request");
                 let response = crate::Response::builder()
                     .status(StatusCode::BAD_REQUEST)
                     .text("No hostname found in request")
@@ -78,7 +71,7 @@ where
                 return Ok(response);
             };
 
-            debug!(logger, "Serving request for host: {}", hostname);
+            debug!("Serving request for host: {}", hostname);
             let hosts = hosts.pin_owned();
             let host = hosts.get(&hostname);
             if let Some(host) = host {
@@ -116,40 +109,38 @@ where
                     && host
                         .config()
                         .allow_unsafe_connections()
-                {
-                    if host
+                    && host
                         .config()
                         .tls()
                         .is_some()
-                        && host
-                            .config()
-                            .enable_hsts()
-                    {
-                        let target = if let Some(query) = uri.query() {
-                            format!("{scheme}s://{hostname}{}{}", uri.path(), query)
-                        } else {
-                            format!("{scheme}s://{hostname}{}", uri.path())
-                        };
+                    && host
+                        .config()
+                        .enable_hsts()
+                {
+                    let target = if let Some(query) = uri.query() {
+                        format!("{scheme}s://{hostname}{}{}", uri.path(), query)
+                    } else {
+                        format!("{scheme}s://{hostname}{}", uri.path())
+                    };
 
-                        // TODO: Handle HSTS via Strict-Transport-Security?
+                    // TODO: Handle HSTS via Strict-Transport-Security?
 
-                        let header_value = HeaderValue::from_str(&target).map_err(|e| {
-                            VetisError::Host(HostError::Runtime(RuntimeError::new(&e.to_string())))
-                        })?;
-                        let response = crate::Response::builder()
-                            .status(StatusCode::PERMANENT_REDIRECT)
-                            .header(header::LOCATION, header_value)
-                            .text("Unprotected connection denied.")
-                            .into_inner();
-                        return Ok(response);
-                    }
+                    let header_value = HeaderValue::from_str(&target).map_err(|e| {
+                        VetisError::host(HostError::Runtime(RuntimeError::new(&e.to_string())))
+                    })?;
+                    let response = crate::Response::builder()
+                        .status(StatusCode::PERMANENT_REDIRECT)
+                        .header(header::LOCATION, header_value)
+                        .text("Unprotected connection denied.")
+                        .into_inner();
+                    return Ok(response);
                 }
 
                 // Make a vetis request and route to appropriate path
                 let (parts, body) = req.into_parts();
                 let request = Request::from_parts(parts, HttpBody::incoming(body));
                 let vetis_response = host
-                    .route(request, logger.clone())
+                    .route(request)
                     .await?;
 
                 // Add default headers
@@ -160,11 +151,11 @@ where
                 if let Some(default_headers) = default_headers {
                     for (key, value) in default_headers.iter() {
                         let header_name = HeaderName::from_bytes(key.as_bytes()).map_err(|e| {
-                            VetisError::Host(HostError::Runtime(RuntimeError::new(&e.to_string())))
+                            VetisError::host(HostError::Runtime(RuntimeError::new(&e.to_string())))
                         })?;
 
                         let header_value = HeaderValue::from_str(value).map_err(|e| {
-                            VetisError::Host(HostError::Runtime(RuntimeError::new(&e.to_string())))
+                            VetisError::host(HostError::Runtime(RuntimeError::new(&e.to_string())))
                         })?;
 
                         response
@@ -201,7 +192,7 @@ where
 
                 Ok::<http::Response<HttpBody>, VetisError>(response)
             } else {
-                error!(logger, "Host not found: {}", hostname);
+                error!("Host not found: {}", hostname);
                 let response = crate::Response::builder()
                     .status(StatusCode::BAD_GATEWAY)
                     .text("Host not found")

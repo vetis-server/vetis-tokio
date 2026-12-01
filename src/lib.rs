@@ -20,8 +20,6 @@ pub(crate) mod service;
 mod tests;
 /// TLS module
 mod tls;
-/// Worker module
-pub(crate) mod worker;
 
 pub use crate::rt::Vetis;
 pub use vetis::{

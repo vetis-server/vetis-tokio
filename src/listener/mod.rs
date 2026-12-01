@@ -9,9 +9,8 @@ use std::{
     hash::Hash,
 };
 use vetis::{
-    LogSender, VetisHosts, VetisResult,
+    VetisHosts, VetisResult,
     listener::{Listener as _, ListenerConfig},
-    log::Logger,
 };
 
 pub(crate) mod tcp;
@@ -73,16 +72,6 @@ impl PartialEq for Listener {
             (Tcp(_), Udp(_)) | (Udp(_), Tcp(_)) => false,
         }
     }
-
-    fn ne(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Tcp(tcp_listener), Tcp(other_tcp_listener)) => tcp_listener != other_tcp_listener,
-            #[cfg(feature = "http3")]
-            (Udp(udp_listener), Udp(other_udp_listener)) => udp_listener != other_udp_listener,
-            #[cfg(feature = "http3")]
-            (Tcp(_), Udp(_)) | (Udp(_), Tcp(_)) => true,
-        }
-    }
 }
 
 impl Eq for Listener {}
@@ -102,15 +91,6 @@ impl From<UdpListener> for Listener {
 
 impl vetis::listener::Listener for Listener {
     type RuntimeHost = Host;
-    type Logger = Logger<LogSender>;
-
-    fn logger(&mut self, logger: Self::Logger) {
-        match self {
-            Listener::Tcp(tcp_listener) => tcp_listener.logger(logger),
-            #[cfg(feature = "http3")]
-            Listener::Udp(udp_listener) => udp_listener.logger(logger),
-        }
-    }
 
     async fn reserve_port(&mut self) -> VetisResult<()> {
         match self {
@@ -136,11 +116,11 @@ impl vetis::listener::Listener for Listener {
         }
     }
 
-    fn reassign_port(&mut self, port: u16) {
+    fn port_mut(&mut self) -> &mut u16 {
         match self {
-            Listener::Tcp(tcp_listener) => tcp_listener.reassign_port(port),
+            Listener::Tcp(tcp_listener) => tcp_listener.port_mut(),
             #[cfg(feature = "http3")]
-            Listener::Udp(udp_listener) => udp_listener.reassign_port(port),
+            Listener::Udp(udp_listener) => udp_listener.port_mut(),
         }
     }
 

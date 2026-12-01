@@ -63,12 +63,13 @@ async fn test_missing_path() -> Result<(), Box<dyn std::error::Error>> {
     let host_config =
         create_host(create_hello_hook(), "localhost", port, CA_CERT, SERVER_CERT, SERVER_KEY)
             .await?;
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
     let original_request =
         Request::get(format!("https://localhost:{}/not-found", port)).body(HttpBody::empty())?;
     let request = vetis::Request::new(original_request);
     let response = host
-        .route(request, None)
+        .route(request)
         .await?;
     let inner_response = response.into_inner();
     expect(inner_response.status()).to_be(eq(StatusCode::NOT_FOUND));
@@ -79,11 +80,12 @@ async fn test_missing_path() -> Result<(), Box<dyn std::error::Error>> {
 async fn test_handler_path_matches_descendants() -> Result<(), Box<dyn std::error::Error>> {
     let host_config =
         create_host(create_hello_hook(), "localhost", 0, CA_CERT, SERVER_CERT, SERVER_KEY).await?;
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
     let original_request =
         Request::get("https://localhost:0/hello/child").body(HttpBody::empty())?;
     let response = host
-        .route(vetis::Request::new(original_request), None)
+        .route(vetis::Request::new(original_request))
         .await?
         .into_inner();
 
@@ -97,12 +99,13 @@ async fn test_forbidden_traversal() -> Result<(), Box<dyn std::error::Error>> {
     let host_config =
         create_host(create_hello_hook(), "localhost", port, CA_CERT, SERVER_CERT, SERVER_KEY)
             .await?;
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
     let original_request =
         Request::get(format!("https://localhost:{}/../hello", port)).body(HttpBody::empty())?;
     let request = vetis::Request::new(original_request);
     let response = host
-        .route(request, None)
+        .route(request)
         .await?;
     let inner_response = response.into_inner();
     expect(inner_response.status()).to_be(eq(StatusCode::FORBIDDEN));
@@ -112,7 +115,7 @@ async fn test_forbidden_traversal() -> Result<(), Box<dyn std::error::Error>> {
 #[tokio::test]
 async fn test_auth_error() -> Result<(), Box<dyn std::error::Error>> {
     let handler = handler_fn(|_request| async move {
-        Err(VetisError::Host(HostError::Runtime(
+        Err(VetisError::host(HostError::Runtime(
             RuntimeError::new("Unauthorized").with_status_code(StatusCode::UNAUTHORIZED),
         )))
     });
@@ -136,12 +139,13 @@ async fn test_auth_error() -> Result<(), Box<dyn std::error::Error>> {
         SERVER_KEY,
     )
     .await?;
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
     let original_request =
         Request::get(format!("https://localhost:{}/hello", port)).body(HttpBody::empty())?;
     let request = vetis::Request::new(original_request);
     let response = host
-        .route(request, None)
+        .route(request)
         .await?;
     let inner_response = response.into_inner();
     expect(inner_response.status()).to_be(eq(StatusCode::UNAUTHORIZED));
@@ -151,7 +155,7 @@ async fn test_auth_error() -> Result<(), Box<dyn std::error::Error>> {
 #[tokio::test]
 async fn test_proxy_error() -> Result<(), Box<dyn std::error::Error>> {
     let handler = handler_fn(|_request| async move {
-        Err(VetisError::Host(HostError::Runtime(
+        Err(VetisError::host(HostError::Runtime(
             RuntimeError::new("Nothing").with_status_code(StatusCode::BAD_GATEWAY),
         )))
     });
@@ -175,12 +179,13 @@ async fn test_proxy_error() -> Result<(), Box<dyn std::error::Error>> {
         SERVER_KEY,
     )
     .await?;
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
     let original_request =
         Request::get(format!("https://localhost:{}/hello", port)).body(HttpBody::empty())?;
     let request = vetis::Request::new(original_request);
     let response = host
-        .route(request, None)
+        .route(request)
         .await?;
     let inner_response = response.into_inner();
     expect(inner_response.status()).to_be(eq(StatusCode::BAD_GATEWAY));
@@ -190,7 +195,7 @@ async fn test_proxy_error() -> Result<(), Box<dyn std::error::Error>> {
 #[tokio::test]
 async fn test_content_error() -> Result<(), Box<dyn std::error::Error>> {
     let handler = handler_fn(|_request| async move {
-        Err(VetisError::Host(HostError::Runtime(
+        Err(VetisError::host(HostError::Runtime(
             RuntimeError::new("some message").with_status_code(StatusCode::FORBIDDEN),
         )))
     });
@@ -214,12 +219,13 @@ async fn test_content_error() -> Result<(), Box<dyn std::error::Error>> {
         SERVER_KEY,
     )
     .await?;
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
     let original_request =
         Request::get(format!("https://localhost:{}/hello", port)).body(HttpBody::empty())?;
     let request = vetis::Request::new(original_request);
     let response = host
-        .route(request, None)
+        .route(request)
         .await?;
     let inner_response = response.into_inner();
     expect(inner_response.status()).to_be(eq(StatusCode::FORBIDDEN));
@@ -232,7 +238,7 @@ async fn assert_content_error_status(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let handler = handler_fn(move |_request| {
         let error = error.clone();
-        async move { Err(VetisError::Host(HostError::Runtime(error))) }
+        async move { Err(VetisError::host(HostError::Runtime(error))) }
     });
 
     let host_config = create_host(
@@ -253,10 +259,11 @@ async fn assert_content_error_status(
         SERVER_KEY,
     )
     .await?;
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
     let original_request = Request::get("https://localhost:0/hello").body(HttpBody::empty())?;
     let response = host
-        .route(vetis::Request::new(original_request), None)
+        .route(vetis::Request::new(original_request))
         .await?
         .into_inner();
 
@@ -279,11 +286,11 @@ async fn test_content_error_status_mappings() -> Result<(), Box<dyn std::error::
 async fn test_status_page_uses_configured_file() -> Result<(), Box<dyn std::error::Error>> {
     let host_config =
         create_host(create_hello_hook(), "localhost", 0, CA_CERT, SERVER_CERT, SERVER_KEY).await?;
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
     let response = host
         .serve_status_page(
             RuntimeError::new("some message").with_status_code(StatusCode::NOT_FOUND),
-            None,
         )
         .await?
         .into_inner();
@@ -304,9 +311,10 @@ async fn test_status_page_uses_configured_file() -> Result<(), Box<dyn std::erro
 async fn test_status_page_falls_back_to_reason() -> Result<(), Box<dyn std::error::Error>> {
     let host_config =
         create_host(create_hello_hook(), "localhost", 0, CA_CERT, SERVER_CERT, SERVER_KEY).await?;
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
     let response = host
-        .serve_status_page(RuntimeError::new("some message"), None)
+        .serve_status_page(RuntimeError::new("some message"))
         .await?
         .into_inner();
 
@@ -324,16 +332,15 @@ async fn test_status_page_falls_back_to_reason() -> Result<(), Box<dyn std::erro
 
 #[tokio::test]
 async fn test_status_page_without_configuration() -> Result<(), Box<dyn std::error::Error>> {
-    let host = crate::host::Host::new(
+    let mut host = crate::host::Host::new(
         HostConfig::builder()
             .hostname("localhost")
             .build()?,
-    )
-    .await?;
+    )?;
+    host.init().await?;
     let response = host
         .serve_status_page(
             RuntimeError::new("some message").with_status_code(StatusCode::NOT_FOUND),
-            None,
         )
         .await?
         .into_inner();

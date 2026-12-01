@@ -2,7 +2,10 @@
 use cel::Context;
 use hyper_body_utils::HttpBody;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{
+    fmt::{self, Debug, Formatter},
+    sync::Arc,
+};
 use vetis::{
     Request, Response, VetisFutureResult, VetisHook, VetisResult,
     errors::VetisError,
@@ -107,21 +110,25 @@ impl HandlerHookConfigBuilder {
     ///
     /// * `Result<HandlerHookConfig, VetisError>` - The handler path or error
     pub fn build(self) -> Result<HandlerHookConfig, VetisError> {
-        Ok(HandlerHookConfig {
-            matcher: self
-                .matcher
-                .map_or(None, |val| Some(val)),
-            handler: self.handler,
-        })
+        Ok(HandlerHookConfig { matcher: self.matcher, handler: self.handler })
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Default)]
 /// Handler hook configuration
 pub struct HandlerHookConfig {
     matcher: Option<Box<dyn MatcherConfig>>,
     #[serde(skip)]
     handler: Option<HandlerFn>,
+}
+
+impl Debug for HandlerHookConfig {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HandlerHookConfig")
+            .field("matcher", &self.matcher)
+            .field("handler", &"supressed")
+            .finish()
+    }
 }
 
 impl Clone for HandlerHookConfig {
@@ -130,25 +137,21 @@ impl Clone for HandlerHookConfig {
     }
 }
 
-impl Default for HandlerHookConfig {
-    fn default() -> Self {
-        HandlerHookConfig { matcher: None, handler: None }
-    }
-}
-
 #[typetag::serde(name = "handler")]
 impl vetis::hook::HookConfig for HandlerHookConfig {
-    fn matcher(&self) -> Option<&Box<dyn MatcherConfig>> {
+    fn matcher(&self) -> Option<&dyn MatcherConfig> {
         self.matcher
             .as_ref()
+            .map(|m| m.as_ref())
     }
 
     fn boxed_clone(&self) -> Box<dyn vetis::hook::HookConfig> {
         Box::new(self.clone())
     }
 
-    fn boxed_hook<'a>(&'a self) -> Box<dyn VetisHook> {
-        Box::new(HandlerHook::new(self.clone()))
+    fn boxed_hook(&self) -> Box<dyn VetisHook> {
+        let config = self.clone();
+        Box::new(HandlerHook::new(config))
     }
 }
 
@@ -180,7 +183,7 @@ impl HandlerHook {
 }
 
 impl Hook for HandlerHook {
-    fn setup<'a>(&'a mut self) -> VetisFutureResult<'a, ()> {
+    fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()> {
         Box::pin(async move { Ok(()) })
     }
 

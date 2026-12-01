@@ -3,14 +3,15 @@ use crate::{
     listener::{Listener, tcp::TcpListener},
 };
 use http::Version;
-use log::{error, info};
 use papaya::HashMap;
 use std::{collections::HashSet, sync::Arc};
 use tokio::{sync::watch, task::JoinSet};
+use tracing::{error, info};
 use vetis::{
-    VetisResult,
+    VetisCache, VetisResult,
+    cache::Cache,
     errors::{HostError, VetisError},
-    host::HostConfig,
+    host::{Host as _, HostConfig},
     listener::{Listener as _, ListenerConfig},
     server::ServerConfig,
 };
@@ -18,6 +19,7 @@ use vetis::{
 /// Builder for a vetis instance
 pub struct VetisBuilder {
     pub(crate) config: ServerConfig,
+    pub(crate) cache: Option<Box<dyn Cache>>,
 }
 
 impl VetisBuilder {
@@ -32,6 +34,19 @@ impl VetisBuilder {
     /// * `config` - Server configuration
     pub fn config(mut self, config: ServerConfig) -> Self {
         self.config = config;
+        self
+    }
+
+    /// Adds cache to the server.
+    ///
+    /// # Arguments
+    ///
+    /// * `cache` - A type implementing cache trait
+    pub fn cache<C>(mut self, cache: C) -> Self
+    where
+        C: Cache + 'static,
+    {
+        self.cache = Some(Box::new(cache));
         self
     }
 
@@ -52,7 +67,7 @@ impl VetisBuilder {
 
     /// Build a new vetis instance
     pub fn build(self) -> Vetis {
-        Vetis { config: self.config, listeners: JoinSet::new(), signal: None }
+        Vetis { config: self.config, listeners: JoinSet::new(), cache: None, signal: None }
     }
 }
 
@@ -85,6 +100,7 @@ impl VetisBuilder {
 pub struct Vetis {
     config: ServerConfig,
     listeners: JoinSet<VetisResult<()>>,
+    cache: Option<Box<dyn VetisCache>>,
     signal: Option<watch::Sender<bool>>,
 }
 
@@ -94,8 +110,8 @@ impl Vetis {
     /// # Arguments
     ///
     /// * `config` - Server configuration containing listeners and global settings
-    pub async fn from_config(config: ServerConfig) -> VetisResult<Vetis> {
-        Ok(Vetis { config, listeners: JoinSet::new(), signal: None })
+    pub fn from_config(config: ServerConfig) -> Vetis {
+        Vetis { config, listeners: JoinSet::new(), cache: None, signal: None }
     }
 
     /// Return all listeners managed by server
@@ -103,13 +119,32 @@ impl Vetis {
         &self.listeners
     }
 
+    /// Return an optional cache
+    pub fn cache(&self) -> Option<&dyn VetisCache> {
+        self.cache
+            .as_ref()
+            .map(|c| c.as_ref())
+    }
+
+    /// Return an optional mutable cache
+    pub fn cache_mut(&mut self) -> Option<&mut dyn VetisCache> {
+        self.cache
+            .as_mut()
+            .map(|c| c.as_mut() as _)
+    }
+
     /// Create a new vetis instance builder
     pub fn builder() -> VetisBuilder {
-        VetisBuilder { config: ServerConfig::default() }
+        VetisBuilder { config: ServerConfig::default(), cache: None }
     }
 
     async fn start_cache(&mut self) -> VetisResult<()> {
         info!(target: "vetis", "Starting cache...");
+
+        if let Some(cache) = self.config.cache() {
+            let mut cache = cache.boxed_cache();
+            cache.init().await?;
+        }
 
         Ok(())
     }
@@ -122,6 +157,9 @@ impl Vetis {
         // Here we build a registry of hosts and pass this registry
         // to all listeners available.
 
+        let server_cache_config = self.config.cache();
+
+        #[allow(clippy::mutable_key_type)]
         let mut listeners = HashSet::new();
         let hosts = HashMap::new();
         for host_config in self.config.hosts() {
@@ -139,7 +177,23 @@ impl Vetis {
                 .protos()
                 .contains(&Version::HTTP_3);
 
-            let host = Arc::new(Host::new(host_config.clone()).await?);
+            // If the server has a cache configuration and the host does not have its own cache configuration,
+            // we will use the server's cache configuration for this host.
+            // This allows for a default cache configuration to be applied to hosts that do not have their own specific cache settings.
+            if let Some(server_cache_config) = server_cache_config {
+                if host_config
+                    .cache()
+                    .is_none()
+                {
+                    host_config
+                        .cache()
+                        .replace(server_cache_config);
+                }
+            }
+
+            let mut host = Host::new(host_config.clone())?;
+            host.init().await?;
+            let host = Arc::new(host);
 
             // Bind hosts to listeners
             for (ip, port) in host_config
@@ -178,6 +232,8 @@ impl Vetis {
 
                 #[cfg(feature = "http3")]
                 if has_udp_listener {
+                    use crate::listener::udp::UdpListener;
+
                     let mut listener = Listener::Udp(UdpListener::new(listener_config.clone()));
                     // UDP is asking for reserve port and not for port which has been assigned to TCP
                     if port == 0
@@ -295,7 +351,7 @@ impl vetis::VetisServer for Vetis {
     /// Starts the server without blocking.
     ///
     /// This method starts the server and returns immediately, allowing
-    /// you to perform additional setup or handle shutdown manually.
+    /// you to perform additional init or handle shutdown manually.
     ///
     /// Listeners and workers will be started here.
     ///
@@ -311,7 +367,7 @@ impl vetis::VetisServer for Vetis {
             .hosts()
             .is_empty()
         {
-            return Err(VetisError::Host(HostError::NoHosts));
+            return Err(VetisError::host(HostError::NoHosts));
         }
 
         self.start_cache()

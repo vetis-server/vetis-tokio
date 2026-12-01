@@ -29,11 +29,15 @@ async fn test_host_tls_and_mutable_config() -> Result<(), Box<dyn std::error::Er
         .hostname("before")
         .add_bind_address(Ipv4Addr::UNSPECIFIED, 8080)
         .build()?;
-    let mut host = Host::new(config).await?;
+    let mut host = Host::new(config)?;
+    host.init().await?;
     let cert = tokio::fs::read(SERVER_CERT).await?;
     let key = tokio::fs::read(SERVER_KEY).await?;
 
-    host.add_tls(vetis::security::Tls::from_cert_and_key(&cert, &key));
+    if let Some(tls) = host.tls_mut() {
+        *tls = vetis::security::Tls::from_cert_and_key(&cert, &key);
+    }
+
     assert!(host.tls().is_some());
 
     *host.config_mut() = HostConfig::builder()
