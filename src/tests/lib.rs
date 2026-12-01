@@ -77,7 +77,7 @@ async fn test_vetis_from_config_reserves_ephemeral_port() -> VetisTestResult<()>
     let server_config = ServerConfig::builder()
         .add_host(host_config)
         .build()?;
-    let server = Vetis::from_config(server_config).await?;
+    let server = Vetis::from_config(server_config);
 
     assert_eq!(
         server

@@ -5,7 +5,11 @@ use crate::{
     host::Host,
     tests::{CA_CERT, SERVER_CERT, SERVER_KEY},
 };
-use vetis::{VetisHosts, VetisTestResult, host::HostConfig, security::TlsConfig};
+use vetis::{
+    VetisHosts, VetisTestResult,
+    host::{Host as _, HostConfig},
+    security::TlsConfig,
+};
 
 async fn create_test_hosts() -> VetisTestResult<VetisHosts<Host>> {
     let tls_config = TlsConfig::builder()
@@ -32,14 +36,15 @@ async fn create_test_hosts() -> VetisTestResult<VetisHosts<Host>> {
         .build()
         .expect("Failed to create host config");
 
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
 
     let hosts = papaya::HashMap::new();
     hosts
         .pin_owned()
         .insert("localhost".into(), host.into());
 
-    Ok(VetisHosts::new(hosts.into()))
+    Ok(VetisHosts::new(hosts))
 }
 
 async fn create_test_hosts_no_security() -> VetisTestResult<VetisHosts<Host>> {
@@ -59,13 +64,14 @@ async fn create_test_hosts_no_security() -> VetisTestResult<VetisHosts<Host>> {
         .build()
         .expect("Failed to create host config");
 
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
 
     let hosts = papaya::HashMap::new();
     hosts
         .pin_owned()
         .insert("localhost".into(), host.into());
-    Ok(VetisHosts::new(hosts.into()))
+    Ok(VetisHosts::new(hosts))
 }
 
 async fn create_test_hosts_invalid_key() -> VetisTestResult<VetisHosts<Host>> {
@@ -93,13 +99,14 @@ async fn create_test_hosts_invalid_key() -> VetisTestResult<VetisHosts<Host>> {
         .build()
         .expect("Failed to create host config");
 
-    let host = Host::new(host_config).await?;
+    let mut host = Host::new(host_config)?;
+    host.init().await?;
 
     let hosts = papaya::HashMap::new();
     hosts
         .pin()
         .insert("localhost".into(), host.into());
-    Ok(VetisHosts::new(hosts.into()))
+    Ok(VetisHosts::new(hosts))
 }
 
 #[tokio::test]

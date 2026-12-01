@@ -11,6 +11,7 @@ use std::{
 use vetis::{
     Str, VetisHosts,
     errors::{StartupError, VetisError},
+    host::Host as _,
     security::Alpn,
 };
 
@@ -21,7 +22,7 @@ pub(crate) struct TlsConfigResolver {
 impl TlsConfigResolver {
     pub(crate) fn create_tls_config(hosts: VetisHosts<Host>) -> Result<Self, VetisError> {
         let hosts = hosts.clone();
-        let mut sni_tls_config_map = HashMap::new();
+        let mut hosts_tls_config = HashMap::new();
         for (hostname, host) in hosts
             .pin_owned()
             .iter()
@@ -36,7 +37,7 @@ impl TlsConfigResolver {
 
                 let builder = rustls::ServerConfig::builder_with_provider(Arc::new(provider))
                     .with_protocol_versions(rustls::ALL_VERSIONS)
-                    .map_err(|e| VetisError::Startup(StartupError::Tls(e.to_compact_string())))?;
+                    .map_err(|e| VetisError::startup(StartupError::Tls(e.to_compact_string())))?;
 
                 let cert = tls.cert();
                 let key = tls.key();
@@ -71,10 +72,10 @@ impl TlsConfigResolver {
                 tls_config.max_early_data_size = 0;
                 tls_config.alpn_protocols = Vec::from_iter(alpns);
 
-                sni_tls_config_map.insert(hostname.to_compact_string(), tls_config.into());
+                hosts_tls_config.insert(hostname.to_compact_string(), tls_config.into());
             }
         }
 
-        Ok(Self { hosts_tls_config: sni_tls_config_map })
+        Ok(Self { hosts_tls_config })
     }
 }

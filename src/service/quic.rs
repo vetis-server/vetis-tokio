@@ -140,7 +140,31 @@ where
                     response
                 };
 
-                info!(logger, "{} {} {} {}", client_addr, method, uri, response.status());
+                /*
+                let message = if let Some(query) = uri.query() {
+                    format!(
+                        "{} {} {}?{} {:?} {}",
+                        client_addr,
+                        method,
+                        uri,
+                        query,
+                        version,
+                        response.status()
+                    )
+                } else {
+                    format!(
+                        "{} {} {} {:?} {}",
+                        client_addr,
+                        method,
+                        uri,
+                        version,
+                        response.status()
+                    )
+                };
+
+                info!(logger, target: "vetis", "{}", message);
+                info!(logger, target: &hostname, "{}", message);
+                */
 
                 Ok::<_, VetisError>(response)
             } else {
