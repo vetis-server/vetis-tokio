@@ -1,10 +1,6 @@
 use bytes::Bytes;
 use futures_util::Stream;
-use std::{
-    io::{Error, ErrorKind},
-    pin::pin,
-    task::Poll,
-};
+use std::{io::Error, pin::pin, task::Poll};
 use tokio::io::{AsyncRead, ReadBuf};
 
 const BUF_SIZE: usize = 8192;
@@ -44,7 +40,7 @@ where
                 }
                 Poll::Ready(Some(Ok(Bytes::copy_from_slice(filled))))
             }
-            Poll::Ready(Err(e)) => Poll::Ready(Some(Err(Error::new(ErrorKind::Other, e)))),
+            Poll::Ready(Err(e)) => Poll::Ready(Some(Err(Error::other(e)))),
             Poll::Pending => Poll::Pending,
         }
     }
