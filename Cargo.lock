@@ -58,9 +58,9 @@ dependencies = [
 
 [[package]]
 name = "async-lock"
-version = "3.4.2"
+version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "290f7f2596bd5b78a9fec8088ccd89180d7f9f55b94b0576823bbbdc72ee8311"
+checksum = "0876700b0d007ad25d5508865a4259c3af9af6d296bf663a0d586d0bc3369f6f"
 dependencies = [
  "event-listener",
  "event-listener-strategy",
@@ -252,14 +252,14 @@ checksum = "d3398c18f4a17fd2b156e19256dfd20666488d5bf9a0d111d3fa8088e12b62ae"
 
 [[package]]
 name = "deboa"
-version = "0.1.5-beta.7"
+version = "0.1.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbd4900884b33396090a6f70406d81dd361fcfc15a840968172269f8aa9aa883"
+checksum = "8ae39b574d67f2606d8ba1f23fac45ffb2e241ed2fa42aeea76fae06c4ed9bc3"
 dependencies = [
  "async-lock",
  "base64",
  "bytes",
- "hashbrown 0.17.1",
+ "hashbrown 0.17.2",
  "http",
  "http-body-util",
  "hyper",
@@ -267,6 +267,7 @@ dependencies = [
  "log",
  "regex",
  "serde",
+ "smallvec",
  "tackle",
  "thiserror",
  "url",
@@ -333,7 +334,7 @@ dependencies = [
  "futures",
  "h3",
  "h3-quinn",
- "hashbrown 0.17.1",
+ "hashbrown 0.17.2",
  "http",
  "hyper",
  "hyper-body-utils",
@@ -699,9 +700,9 @@ dependencies = [
 
 [[package]]
 name = "hashbrown"
-version = "0.17.1"
+version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 dependencies = [
  "allocator-api2",
  "equivalent",
@@ -787,9 +788,9 @@ dependencies = [
 
 [[package]]
 name = "hyper-body-utils"
-version = "0.1.18"
+version = "0.1.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc562691bacb4a4dbb2255b7321d7b69a635e21403a0e8d6351ddca0790b6926"
+checksum = "4b935b6f463f6cd1e2df14243c170129fa09f9d46067e5c03cc6c40c7a0c6878"
 dependencies = [
  "async-fn-stream",
  "bytes",
@@ -927,7 +928,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
- "hashbrown 0.17.1",
+ "hashbrown 0.17.2",
 ]
 
 [[package]]
@@ -1477,7 +1478,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d9776093b7ca170454ab1406954f7b7d97a57c51dc6c0642957fb2ef25c2d399"
 dependencies = [
  "bytes",
- "hashbrown 0.17.1",
+ "hashbrown 0.17.2",
  "indexmap",
  "munge",
  "ptr_meta",
@@ -1707,9 +1708,9 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "smallvec"
-version = "1.16.3"
+version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b3dc8af474f516a851ff4bd12db780f948b9250ad37211e4eec0bccea54e01b"
+checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "socket2"
