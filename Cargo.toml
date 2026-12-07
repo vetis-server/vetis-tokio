@@ -83,7 +83,7 @@ vetis = { version = "0.1.7-beta.5", default-features = false }
 [dev-dependencies]
 caramelo = "0.1.5"
 deboa = { version = "0.1.5-beta.5" }
-deboa-tokio = { version = "0.1.4-beta.6", default-features = false, features = [
+deboa-tokio = { version = "0.2.0", default-features = false, features = [
   "http2",
   "http3",
   "rust-tls",
