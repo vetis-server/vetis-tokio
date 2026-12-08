@@ -340,7 +340,7 @@ impl vetis::host::Host for Host {
             for hook in &self.hooks {
                 if hook.has_matches(&expr_context) {
                     let result = match hook.phase() {
-                        HookPhase::PreProcess | HookPhase::Rewrite | HookPhase::Access
+                        HookPhase::PostRead | HookPhase::Rewrite | HookPhase::Access
                             if response.is_none() =>
                         {
                             hook.handle(request, response)
