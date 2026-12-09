@@ -3,7 +3,7 @@
 //! This module provides functionality for creating and managing hosts,
 //! including path routing and request handling.
 use crate::io::ReaderStream;
-use cel::{Context, Env};
+use cel::{Context, Env, RuntimeOptions};
 use compact_str::{ToCompactString, format_compact};
 use futures_util::TryStreamExt;
 use http::StatusCode;
@@ -13,6 +13,7 @@ use hyper_body_utils::HttpBody;
 use std::{path::PathBuf, sync::Arc};
 use tokio::fs::{self, File};
 use tracing::{debug, error, error_span};
+use urlencoding::decode;
 use vetis::{
     Request, Response, VetisCache, VetisFutureResult, VetisHook, VetisHooks, VetisResult,
     errors::{ConfigError, HostError, RuntimeError, VetisError},
@@ -136,6 +137,11 @@ impl Host {
     /// * `VetisResult<Self>` - A new `Host` instance.
     pub fn new(config: HostConfig) -> VetisResult<Host> {
         let mut env = Env::stdlib();
+        env.set_options(
+            RuntimeOptions::default()
+                .with_max_iterations(100)
+                .with_interrupt_check_frequency(10),
+        );
         env.add_library(extensions::request::Request::default())
             .map_err(|e| VetisError::matcher(e.to_compact_string()))?;
 
@@ -162,6 +168,18 @@ impl Host {
 
         self.hooks
             .sort_by_key(|hook| hook.phase());
+    }
+
+    fn check_uri<'a>(&'a self, uri: &'a str) -> VetisResult<bool> {
+        let uri = decode(uri).map_err(|e| VetisError::hook(e.to_compact_string()))?;
+        #[cfg(target_os = "windows")]
+        {
+            Ok(uri.contains("\\.\\") || uri.contains("\\..\\") || uri.contains("..\\/"))
+        }
+        #[cfg(not(target_family = "windows"))]
+        {
+            Ok(uri.contains("/./") || uri.contains("/../") || uri.contains(".."))
+        }
     }
 }
 
@@ -317,7 +335,7 @@ impl vetis::host::Host for Host {
 
         let mut response = None;
         let future = async move {
-            if uri_path.contains("/./") || uri_path.contains("/../") || uri_path.contains("..") {
+            if self.check_uri(&uri_path)? {
                 debug!("Invalid access!");
                 return self
                     .serve_status_page(

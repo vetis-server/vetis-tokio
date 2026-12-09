@@ -18,7 +18,7 @@ use tracing::{debug, error, info};
 use vetis::{
     VetisHosts, VetisResult,
     errors::{ListenerError, VetisError},
-    listener::ListenerConfig,
+    listener::{ListenerConfig, ListenerState},
 };
 
 /// TCP listener
@@ -28,6 +28,7 @@ pub struct TcpListener {
     inner: Option<tokio::net::TcpListener>,
     handle: Option<JoinHandle<VetisResult<()>>>,
     connections: Arc<HashMap<SocketAddr, JoinHandle<VetisResult<()>>>>,
+    state: ListenerState,
 }
 
 impl Hash for TcpListener {
@@ -64,7 +65,14 @@ impl TcpListener {
     ///
     /// * `Self` - A new `TcpListener` instance.
     pub fn new(config: ListenerConfig) -> Self {
-        Self { config, signal: None, inner: None, handle: None, connections: HashMap::new().into() }
+        Self {
+            config,
+            signal: None,
+            inner: None,
+            handle: None,
+            connections: HashMap::new().into(),
+            state: ListenerState::Stopped,
+        }
     }
 
     async fn accept(
@@ -96,9 +104,9 @@ impl TcpListener {
                     .await
                     .map_err(|e| VetisError::tls(e.to_compact_string()))?;
                 let client_hello = start_handshake.client_hello();
-                let sni = client_hello
-                    .server_name()
-                    .unwrap_or("://example.com");
+                let Some(sni) = client_hello.server_name() else {
+                    return Err(VetisError::tls("Invalid hostname"));
+                };
 
                 let server_config: Arc<rustls::ServerConfig> = if let Some(config) =
                     tls_config_resolver
@@ -192,8 +200,15 @@ impl vetis::listener::Listener for TcpListener {
         &self.config
     }
 
+    fn state(&self) -> &vetis::listener::ListenerState {
+        &self.state
+    }
+
     async fn listen(&mut self, hosts: VetisHosts<Self::RuntimeHost>) -> VetisResult<()> {
         info!("TCP listener started...");
+
+        self.state = ListenerState::Starting;
+
         let addr = SocketAddr::new(
             *self
                 .config
@@ -210,7 +225,14 @@ impl vetis::listener::Listener for TcpListener {
         };
 
         let tls_config_resolver = Arc::new(TlsConfigResolver::create_tls_config(hosts.clone())?);
+
+        self.state = ListenerState::Running;
+
         loop {
+            if self.state == ListenerState::ShuttingDown {
+                continue;
+            }
+
             let result = listener
                 .accept()
                 .await;
@@ -230,6 +252,8 @@ impl vetis::listener::Listener for TcpListener {
     }
 
     async fn stop(mut self) -> VetisResult<()> {
+        self.state = ListenerState::ShuttingDown;
+
         if let Some(signal) = self.signal.take() {
             let _ = signal.send(true);
             if let Some(handle) = self.handle.take() {
@@ -249,6 +273,8 @@ impl vetis::listener::Listener for TcpListener {
         {
             handle.abort();
         }
+
+        self.state = ListenerState::default();
 
         Ok(())
     }

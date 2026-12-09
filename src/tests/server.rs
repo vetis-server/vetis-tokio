@@ -35,7 +35,7 @@ async fn test_no_https_error() -> VetisTestResult<()> {
     let localhost_config = HostConfig::builder()
         .hostname("localhost")
         .add_proto(Version::HTTP_11)
-        .add_bind_address(Ipv4Addr::UNSPECIFIED, 55000)
+        .add_bind_address(Ipv4Addr::LOCALHOST, 55000)
         .add_hook(ip4_root_hook)
         .build()?;
 
@@ -79,7 +79,7 @@ async fn test_http() -> VetisTestResult<()> {
         .hostname("localhost")
         .add_default_header("x-vetis-test", "default")
         .add_proto(Version::HTTP_11)
-        .add_bind_address(Ipv4Addr::UNSPECIFIED, 55002)
+        .add_bind_address(Ipv4Addr::LOCALHOST, 55002)
         .add_hook(ip4_root_path)
         .build()?;
 
@@ -117,7 +117,7 @@ async fn test_http_redirects_to_tls_when_hsts_is_enabled() -> VetisTestResult<()
         .allow_unsafe_connections(true)
         .enable_hsts(true)
         .add_proto(Version::HTTP_11)
-        .add_bind_address(Ipv4Addr::UNSPECIFIED, port)
+        .add_bind_address(Ipv4Addr::LOCALHOST, port)
         .add_hook(create_hello_hook())
         .build()?;
     let mut server = crate::Vetis::builder()
@@ -198,7 +198,7 @@ async fn test_multiple_interfaces() -> VetisTestResult<()> {
         .tls(ip4_security_config)
         .add_proto(default_protocol_version())
         .add_bind_address(
-            "0.0.0.0"
+            "127.0.0.1"
                 .parse::<IpAddr>()
                 .unwrap(),
             65000,

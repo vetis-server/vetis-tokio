@@ -25,7 +25,7 @@ use vetis::{
     LogSender, VetisHosts, VetisResult, debug, error,
     errors::{ListenerError, StartupError, VetisError},
     info,
-    listener::ListenerConfig,
+    listener::{ListenerConfig, ListenerState},
     log::Logger,
 };
 
@@ -37,6 +37,7 @@ pub struct UdpListener {
     logger: Option<Logger<LogSender>>,
     handle: Option<JoinHandle<VetisResult<()>>>,
     connections: Arc<HashMap<SocketAddr, JoinHandle<VetisResult<()>>>>,
+    state: ListenerState,
 }
 
 impl Hash for UdpListener {
@@ -90,6 +91,7 @@ impl UdpListener {
             logger: None,
             handle: None,
             connections: HashMap::new().into(),
+            state: ListenerState::Stopped,
         }
     }
 }
@@ -135,8 +137,15 @@ impl vetis::listener::Listener for UdpListener {
         &self.config
     }
 
+    fn state(&self) -> &vetis::listener::ListenerState {
+        &self.state
+    }
+
     async fn listen(&mut self, hosts: VetisHosts<Self::RuntimeHost>) -> VetisResult<()> {
         info!(&self.logger, "UDP listener started...");
+
+        self.state = ListenerState::Starting;
+
         let socket = if let Some(socket) = self.inner.take() {
             socket
         } else {
@@ -168,10 +177,22 @@ impl vetis::listener::Listener for UdpListener {
             Endpoint::new(EndpointConfig::default(), Some(server_config), socket, runtime)
                 .map_err(|e| VetisError::bind(e.to_compact_string()))?;
 
-        while let Some(new_conn) = listener
-            .accept()
-            .await
-        {
+        self.state = ListenerState::Running;
+
+        loop {
+            if self.state == ListenerState::ShuttingDown {
+                continue;
+            }
+
+            let result = listener
+                .accept()
+                .await;
+
+            let Some(new_conn) = result else {
+                debug!("Cannot accept connection: {:?}", result.err());
+                continue;
+            };
+
             let udp_stream = new_conn
                 .await
                 .map_err(|e| VetisError::udp(e.to_compact_string()))?;
@@ -216,6 +237,8 @@ impl vetis::listener::Listener for UdpListener {
     }
 
     async fn stop(mut self) -> VetisResult<()> {
+        self.state = ListenerState::ShuttingDown;
+
         if let Some(signal) = self.signal.take() {
             let _ = signal.send(true);
             if let Some(handle) = self.handle.take() {
@@ -227,6 +250,9 @@ impl vetis::listener::Listener for UdpListener {
                 }
             }
         }
+
+        self.state = ListenerState::default();
+
         Ok(())
     }
 }
