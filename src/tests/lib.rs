@@ -22,7 +22,7 @@ async fn test_vetis_add_host() -> VetisTestResult<()> {
         .hostname("localhost")
         .root_directory("src/tests")
         .add_bind_address(
-            "0.0.0.0"
+            "127.0.0.1"
                 .parse::<IpAddr>()
                 .unwrap(),
             0,
@@ -68,7 +68,7 @@ async fn test_vetis_from_config_reserves_ephemeral_port() -> VetisTestResult<()>
     let host_config = HostConfig::builder()
         .hostname("localhost")
         .add_bind_address(
-            "0.0.0.0"
+            "127.0.0.1"
                 .parse::<IpAddr>()
                 .unwrap(),
             0,
@@ -107,7 +107,7 @@ async fn test_vetis_add_multiple_hosts() -> VetisTestResult<()> {
             .hostname(&format!("host{}", i))
             .root_directory("src/tests")
             .add_bind_address(
-                "0.0.0.0"
+                "127.0.0.1"
                     .parse::<IpAddr>()
                     .unwrap(),
                 8080,

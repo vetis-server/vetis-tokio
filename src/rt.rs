@@ -13,7 +13,7 @@ use vetis::{
     errors::{HostError, VetisError},
     host::{Host as _, HostConfig},
     listener::{Listener as _, ListenerConfig},
-    server::ServerConfig,
+    server::{ServerConfig, ServerState},
 };
 
 /// Builder for a vetis instance
@@ -67,7 +67,13 @@ impl VetisBuilder {
 
     /// Build a new vetis instance
     pub fn build(self) -> Vetis {
-        Vetis { config: self.config, listeners: JoinSet::new(), cache: None, signal: None }
+        Vetis {
+            config: self.config,
+            listeners: JoinSet::new(),
+            cache: None,
+            signal: None,
+            state: ServerState::Stopped,
+        }
     }
 }
 
@@ -102,6 +108,7 @@ pub struct Vetis {
     listeners: JoinSet<VetisResult<()>>,
     cache: Option<Box<dyn VetisCache>>,
     signal: Option<watch::Sender<bool>>,
+    state: ServerState,
 }
 
 impl Vetis {
@@ -111,26 +118,18 @@ impl Vetis {
     ///
     /// * `config` - Server configuration containing listeners and global settings
     pub fn from_config(config: ServerConfig) -> Vetis {
-        Vetis { config, listeners: JoinSet::new(), cache: None, signal: None }
+        Vetis {
+            config,
+            listeners: JoinSet::new(),
+            cache: None,
+            signal: None,
+            state: ServerState::Stopped,
+        }
     }
 
     /// Return all listeners managed by server
     pub fn listeners(&self) -> &JoinSet<VetisResult<()>> {
         &self.listeners
-    }
-
-    /// Return an optional cache
-    pub fn cache(&self) -> Option<&dyn VetisCache> {
-        self.cache
-            .as_ref()
-            .map(|c| c.as_ref())
-    }
-
-    /// Return an optional mutable cache
-    pub fn cache_mut(&mut self) -> Option<&mut dyn VetisCache> {
-        self.cache
-            .as_mut()
-            .map(|c| c.as_mut() as _)
     }
 
     /// Create a new vetis instance builder
@@ -335,32 +334,29 @@ impl Vetis {
 }
 
 impl vetis::VetisServer for Vetis {
-    /// Listener type
     type RuntimeListener = Listener;
-    /// Host type
     type RuntimeHost = Host;
 
-    /// Returns a reference to the server configuration.
-    ///
-    /// This method provides access to the listeners and global settings
-    /// configured when the server was created.
     fn config(&self) -> &ServerConfig {
         &self.config
     }
 
-    /// Starts the server without blocking.
-    ///
-    /// This method starts the server and returns immediately, allowing
-    /// you to perform additional init or handle shutdown manually.
-    ///
-    /// Listeners and workers will be started here.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    /// - No hosts have been added
-    /// - Server fails to bind to configured addresses
-    /// - TLS configuration fails
+    fn state(&self) -> &ServerState {
+        &self.state
+    }
+
+    fn cache(&self) -> Option<&dyn VetisCache> {
+        self.cache
+            .as_ref()
+            .map(|c| c.as_ref())
+    }
+
+    fn cache_mut(&mut self) -> Option<&mut dyn VetisCache> {
+        self.cache
+            .as_mut()
+            .map(|c| c.as_mut() as _)
+    }
+
     async fn start(&mut self) -> VetisResult<()> {
         if self
             .config
@@ -370,32 +366,29 @@ impl vetis::VetisServer for Vetis {
             return Err(VetisError::host(HostError::NoHosts));
         }
 
+        self.state = ServerState::Starting;
+
         self.start_cache()
             .await?;
 
         self.start_listeners()
             .await?;
 
+        self.state = ServerState::Running;
+
         Ok(())
     }
 
-    /// Stops the server gracefully.
-    ///
-    /// This method shuts down all listeners and waits for ongoing
-    /// requests to complete before returning.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if:
-    /// - No listeners available
-    /// - Server fails to stop properly
     async fn stop(mut self) -> VetisResult<()> {
-        if self
-            .listeners
-            .is_empty()
-        {
+        if self.state == ServerState::Stopped {
             return Err(VetisError::Stop("Vetis is not running".into()));
         }
+
+        if self.state == ServerState::ShuttingDown {
+            return Err(VetisError::Stop("Vetis is shutting down".into()));
+        }
+
+        self.state = ServerState::ShuttingDown;
 
         if let Some(signal) = self.signal.take() {
             let _ = signal.send(true);
@@ -415,6 +408,8 @@ impl vetis::VetisServer for Vetis {
                 }
             }
         }
+
+        self.state = ServerState::default();
 
         Ok(())
     }

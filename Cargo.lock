@@ -2538,6 +2538,7 @@ dependencies = [
  "tokio-rustls",
  "tracing",
  "typetag",
+ "urlencoding",
  "vetis",
  "vetis-macros",
  "vetis-matchers",

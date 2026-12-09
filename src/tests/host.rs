@@ -13,7 +13,7 @@ async fn test_add_host() -> Result<(), Box<dyn std::error::Error>> {
     let config = HostConfig::builder()
         .hostname("localhost")
         .root_directory("src/tests")
-        .add_bind_address(Ipv4Addr::UNSPECIFIED, 8080)
+        .add_bind_address(Ipv4Addr::LOCALHOST, 8080)
         .add_hook(create_hello_hook())
         .build()
         .unwrap();
@@ -27,7 +27,7 @@ async fn test_add_host() -> Result<(), Box<dyn std::error::Error>> {
 async fn test_host_tls_and_mutable_config() -> Result<(), Box<dyn std::error::Error>> {
     let config = HostConfig::builder()
         .hostname("before")
-        .add_bind_address(Ipv4Addr::UNSPECIFIED, 8080)
+        .add_bind_address(Ipv4Addr::LOCALHOST, 8080)
         .build()?;
     let mut host = Host::new(config)?;
     host.init().await?;
@@ -42,7 +42,7 @@ async fn test_host_tls_and_mutable_config() -> Result<(), Box<dyn std::error::Er
 
     *host.config_mut() = HostConfig::builder()
         .hostname("after")
-        .add_bind_address(Ipv4Addr::UNSPECIFIED, 8080)
+        .add_bind_address(Ipv4Addr::LOCALHOST, 8080)
         .build()?;
     assert_eq!(
         host.config()
