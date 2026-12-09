@@ -87,7 +87,31 @@ async fn build_tls(
                 )))
             })?;
 
-        Ok(Some(Tls::from_cert_and_key(&cert, &key)))
+        let mut tls = Tls::from_cert_and_key(&cert, &key);
+        if let Some(ca_file) = tls_config.ca_file() {
+            let ca_path = if ca_file.is_relative() {
+                PathBuf::from_iter([root_dir, ca_file])
+            } else {
+                ca_file.to_path_buf()
+            };
+
+            if !ca_path.exists() {
+                return Err(VetisError::config(ConfigError::tls("CA certificate not found!")));
+            }
+
+            let ca = fs::read(&ca_path)
+                .await
+                .map_err(|e| {
+                    VetisError::config(ConfigError::tls(format_compact!(
+                        "Could not load ca certificate: {}",
+                        e.to_string()
+                    )))
+                })?;
+
+            tls = tls.with_ca(&ca);
+        }
+
+        Ok(Some(tls))
     } else {
         if !tls_config
             .cert_file()
@@ -121,7 +145,25 @@ async fn build_tls(
                 )))
             })?;
 
-        Ok(Some(Tls::from_cert_and_key(&cert, &key)))
+        let mut tls = Tls::from_cert_and_key(&cert, &key);
+        if let Some(ca_file) = tls_config.ca_file() {
+            if !ca_file.exists() {
+                return Err(VetisError::config(ConfigError::tls("Key not found!")));
+            }
+
+            let ca = fs::read(ca_file)
+                .await
+                .map_err(|e| {
+                    VetisError::config(ConfigError::tls(format_compact!(
+                        "Could not load key: {}",
+                        e.to_string()
+                    )))
+                })?;
+
+            tls = tls.with_ca(&ca);
+        }
+
+        Ok(Some(tls))
     }
 }
 

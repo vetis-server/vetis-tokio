@@ -366,6 +366,14 @@ impl vetis::VetisServer for Vetis {
             return Err(VetisError::host(HostError::NoHosts));
         }
 
+        if self.state == ServerState::Starting {
+            return Err(VetisError::Stop("Vetis already starting".into()));
+        }
+
+        if self.state == ServerState::Running {
+            return Err(VetisError::Stop("Vetis already running".into()));
+        }
+
         self.state = ServerState::Starting;
 
         self.start_cache()
