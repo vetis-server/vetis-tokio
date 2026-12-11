@@ -12,7 +12,7 @@ use hyper::body::Frame;
 use hyper_body_utils::HttpBody;
 use std::{path::PathBuf, sync::Arc};
 use tokio::fs::{self, File};
-use tracing::{debug, error, error_span};
+use tracing::{debug_span, error_span};
 use urlencoding::decode;
 use vetis::{
     Request, Response, VetisCache, VetisFutureResult, VetisHook, VetisHooks, VetisResult,
@@ -378,7 +378,7 @@ impl vetis::host::Host for Host {
         let mut response = None;
         let future = async move {
             if self.check_uri(&uri_path)? {
-                debug!("Invalid access!");
+                debug_span!("request", host = %self.config.hostname(), "Invalid access!");
                 return self
                     .serve_status_page(
                         RuntimeError::new("Invalid access!")
@@ -447,7 +447,6 @@ impl vetis::host::Host for Host {
                     if let Err(VetisError::Host(host_error)) = &result
                         && let HostError::Runtime(e) = &**host_error
                     {
-                        error!("Error: {}", e.to_string());
                         error_span!("request", host = %self.config.hostname(), "Error: {}", e.to_string());
                         return self
                             .serve_status_page(e.clone())
