@@ -205,7 +205,7 @@ impl vetis::listener::Listener for TcpListener {
     }
 
     async fn listen(&mut self, hosts: VetisHosts<Self::RuntimeHost>) -> VetisResult<()> {
-        info!("TCP listener started...");
+        info!(target: "server", "TCP listener started...");
 
         self.state = ListenerState::Starting;
 
@@ -238,7 +238,7 @@ impl vetis::listener::Listener for TcpListener {
                 .await;
 
             let Ok((tcp_stream, _)) = result else {
-                debug!("Cannot accept connection: {:?}", result.err());
+                debug!(target: "server", "Cannot accept connection: {:?}", result.err());
                 continue;
             };
 
@@ -258,9 +258,9 @@ impl vetis::listener::Listener for TcpListener {
             let _ = signal.send(true);
             if let Some(handle) = self.handle.take() {
                 match handle.await {
-                    Ok(_) => info!("TCP Listener stopped successfully!"),
+                    Ok(_) => info!(target: "server", "TCP Listener stopped successfully!"),
                     Err(e) => {
-                        error!("Error while stopping listener: {}", e.to_string())
+                        error!(target: "server", "Error while stopping listener: {}", e.to_string())
                     }
                 }
             }

@@ -138,7 +138,7 @@ impl Vetis {
     }
 
     async fn start_cache(&mut self) -> VetisResult<()> {
-        info!(target: "vetis", "Starting cache...");
+        info!(target: "server", "Starting cache...");
 
         if let Some(cache) = self.config.cache() {
             let mut cache = cache.boxed_cache();
@@ -149,7 +149,7 @@ impl Vetis {
     }
 
     async fn start_listeners(&mut self) -> VetisResult<()> {
-        info!(target: "vetis", "Starting listeners...");
+        info!(target: "server", "Starting listeners...");
 
         // Build and start listeners based on hosts configuration
         // Each host can bind to one of most listeners.
@@ -325,7 +325,7 @@ impl Vetis {
             }
         }
 
-        info!(target: "vetis", "Server listening on {}", addresses);
+        info!(target: "server", "Server listening on {}", addresses);
 
         self.signal = Some(shut_sender);
 
@@ -339,6 +339,10 @@ impl vetis::VetisServer for Vetis {
 
     fn config(&self) -> &ServerConfig {
         &self.config
+    }
+
+    fn config_mut(&mut self) -> &mut ServerConfig {
+        &mut self.config
     }
 
     fn state(&self) -> &ServerState {
@@ -409,10 +413,10 @@ impl vetis::VetisServer for Vetis {
         {
             match handle {
                 Ok(_) => {
-                    info!(target: "vetis", "Listener stopped successfully!");
+                    info!(target: "server", "Listener stopped successfully!");
                 }
                 Err(e) => {
-                    error!(target: "vetis", "Internal error: {:?}", e);
+                    error!(target: "server", "Internal error: {:?}", e);
                 }
             }
         }

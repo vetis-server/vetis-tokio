@@ -63,7 +63,7 @@ where
                         .map(|h| h.to_string())
                 })
             else {
-                error!("No hostname found in request");
+                error!(target: "server", "No hostname found in request");
                 let response = crate::Response::builder()
                     .status(StatusCode::BAD_REQUEST)
                     .text("No hostname found in request")
@@ -71,7 +71,7 @@ where
                 return Ok(response);
             };
 
-            debug!("Serving request for host: {}", hostname);
+            debug!(target: "server", "Serving request for host: {}", hostname);
             let hosts = hosts.pin_owned();
             let host = hosts.get(&hostname);
             if let Some(host) = host {
@@ -164,35 +164,9 @@ where
                     }
                 }
 
-                /*
-                let message = if let Some(query) = uri.query() {
-                    format!(
-                        "{} {} {}?{} {:?} {}",
-                        client_addr,
-                        method,
-                        uri,
-                        query,
-                        version,
-                        response.status()
-                    )
-                } else {
-                    format!(
-                        "{} {} {} {:?} {}",
-                        client_addr,
-                        method,
-                        uri,
-                        version,
-                        response.status()
-                    )
-                };
-
-                info!(logger, target: "vetis", "{}", message);
-                info!(logger, target: &hostname, "{}", message);
-                */
-
                 Ok::<http::Response<HttpBody>, VetisError>(response)
             } else {
-                error!("Host not found: {}", hostname);
+                error!(target: "server", "Host not found: {}", hostname);
                 let response = crate::Response::builder()
                     .status(StatusCode::BAD_GATEWAY)
                     .text("Host not found")
