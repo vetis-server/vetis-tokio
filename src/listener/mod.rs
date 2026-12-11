@@ -31,22 +31,14 @@ impl Display for Listener {
         match self {
             Tcp(tcp_listener) => f.write_fmt(format_args!(
                 "{}:{}",
-                tcp_listener
-                    .config()
-                    .interface(),
-                tcp_listener
-                    .config()
-                    .port()
+                tcp_listener.config().interface(),
+                tcp_listener.config().port()
             )),
             #[cfg(feature = "http3")]
             Udp(udp_listener) => f.write_fmt(format_args!(
                 "{}:{}",
-                udp_listener
-                    .config()
-                    .interface(),
-                udp_listener
-                    .config()
-                    .port()
+                udp_listener.config().interface(),
+                udp_listener.config().port()
             )),
         }
     }
@@ -94,17 +86,9 @@ impl vetis::listener::Listener for Listener {
 
     async fn reserve_port(&mut self) -> VetisResult<()> {
         match self {
-            Listener::Tcp(tcp_listener) => {
-                tcp_listener
-                    .reserve_port()
-                    .await
-            }
+            Listener::Tcp(tcp_listener) => tcp_listener.reserve_port().await,
             #[cfg(feature = "http3")]
-            Listener::Udp(udp_listener) => {
-                udp_listener
-                    .reserve_port()
-                    .await
-            }
+            Listener::Udp(udp_listener) => udp_listener.reserve_port().await,
         }
     }
 
@@ -134,34 +118,18 @@ impl vetis::listener::Listener for Listener {
 
     async fn listen(&mut self, hosts: VetisHosts<Self::RuntimeHost>) -> VetisResult<()> {
         match self {
-            Listener::Tcp(tcp_listener) => {
-                tcp_listener
-                    .listen(hosts)
-                    .await?
-            }
+            Listener::Tcp(tcp_listener) => tcp_listener.listen(hosts).await?,
             #[cfg(feature = "http3")]
-            Listener::Udp(udp_listener) => {
-                udp_listener
-                    .listen(hosts)
-                    .await?
-            }
+            Listener::Udp(udp_listener) => udp_listener.listen(hosts).await?,
         }
         Ok(())
     }
 
     async fn stop(self) -> VetisResult<()> {
         match self {
-            Listener::Tcp(tcp_listener) => {
-                tcp_listener
-                    .stop()
-                    .await?
-            }
+            Listener::Tcp(tcp_listener) => tcp_listener.stop().await?,
             #[cfg(feature = "http3")]
-            Listener::Udp(udp_listener) => {
-                udp_listener
-                    .stop()
-                    .await?
-            }
+            Listener::Udp(udp_listener) => udp_listener.stop().await?,
         }
         Ok(())
     }

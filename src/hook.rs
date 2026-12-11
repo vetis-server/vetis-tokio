@@ -110,7 +110,10 @@ impl HandlerHookConfigBuilder {
     ///
     /// * `Result<HandlerHookConfig, VetisError>` - The handler path or error
     pub fn build(self) -> Result<HandlerHookConfig, VetisError> {
-        Ok(HandlerHookConfig { matcher: self.matcher, handler: self.handler })
+        Ok(HandlerHookConfig {
+            matcher: self.matcher,
+            handler: self.handler,
+        })
     }
 }
 
@@ -133,16 +136,17 @@ impl Debug for HandlerHookConfig {
 
 impl Clone for HandlerHookConfig {
     fn clone(&self) -> Self {
-        HandlerHookConfig { matcher: self.matcher.clone(), handler: self.handler.clone() }
+        HandlerHookConfig {
+            matcher: self.matcher.clone(),
+            handler: self.handler.clone(),
+        }
     }
 }
 
 #[typetag::serde(name = "handler")]
 impl vetis::hook::HookConfig for HandlerHookConfig {
     fn matcher(&self) -> Option<&dyn MatcherConfig> {
-        self.matcher
-            .as_ref()
-            .map(|m| m.as_ref())
+        self.matcher.as_ref().map(|m| m.as_ref())
     }
 
     fn boxed_clone(&self) -> Box<dyn vetis::hook::HookConfig> {
@@ -162,7 +166,10 @@ impl HandlerHookConfig {
     ///
     /// * `HandlerHookConfigBuilder` - The builder.
     pub fn builder() -> HandlerHookConfigBuilder {
-        HandlerHookConfigBuilder { matcher: None, handler: None }
+        HandlerHookConfigBuilder {
+            matcher: None,
+            handler: None,
+        }
     }
 }
 
@@ -178,7 +185,10 @@ unsafe impl Sync for HandlerHook {}
 impl HandlerHook {
     /// Build a new BasicAuth out of its configuration
     pub fn new(config: HandlerHookConfig) -> Self {
-        HandlerHook { matcher: None, config }
+        HandlerHook {
+            matcher: None,
+            config,
+        }
     }
 }
 
@@ -188,7 +198,11 @@ impl Hook for HandlerHook {
     }
 
     fn has_matches(&self, context: &Context) -> bool {
-        if let Some(matcher) = &self.matcher { matcher.is_match(context) } else { true }
+        if let Some(matcher) = &self.matcher {
+            matcher.is_match(context)
+        } else {
+            true
+        }
     }
 
     fn phase(&self) -> HookPhase {
@@ -196,8 +210,7 @@ impl Hook for HandlerHook {
     }
 
     fn matcher_mut(&mut self) -> Option<&mut Box<dyn Matcher>> {
-        self.matcher
-            .as_mut()
+        self.matcher.as_mut()
     }
 
     fn handle<'a>(

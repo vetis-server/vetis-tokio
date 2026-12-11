@@ -21,25 +21,14 @@ async fn test_vetis_add_host() -> VetisTestResult<()> {
     let vhost_config = HostConfig::builder()
         .hostname("localhost")
         .root_directory("src/tests")
-        .add_bind_address(
-            "127.0.0.1"
-                .parse::<IpAddr>()
-                .unwrap(),
-            0,
-        )
+        .add_bind_address("127.0.0.1".parse::<IpAddr>().unwrap(), 0)
         .add_hook(handler_hook)
         .build()?;
 
-    let mut server = Vetis::builder()
-        .add_host(vhost_config)
-        .build();
+    let mut server = Vetis::builder().add_host(vhost_config).build();
 
-    server
-        .start()
-        .await?;
-    server
-        .stop()
-        .await?;
+    server.start().await?;
+    server.stop().await?;
 
     Ok(())
 }
@@ -54,12 +43,7 @@ async fn test_vetis_start_no_hosts() -> VetisTestResult<()> {
 
 #[tokio::test]
 async fn test_vetis_stop_no_hosts() -> VetisTestResult<()> {
-    assert!(
-        Vetis::default()
-            .stop()
-            .await
-            .is_err()
-    );
+    assert!(Vetis::default().stop().await.is_err());
     Ok(())
 }
 
@@ -67,25 +51,12 @@ async fn test_vetis_stop_no_hosts() -> VetisTestResult<()> {
 async fn test_vetis_from_config_reserves_ephemeral_port() -> VetisTestResult<()> {
     let host_config = HostConfig::builder()
         .hostname("localhost")
-        .add_bind_address(
-            "127.0.0.1"
-                .parse::<IpAddr>()
-                .unwrap(),
-            0,
-        )
+        .add_bind_address("127.0.0.1".parse::<IpAddr>().unwrap(), 0)
         .build()?;
-    let server_config = ServerConfig::builder()
-        .add_host(host_config)
-        .build()?;
+    let server_config = ServerConfig::builder().add_host(host_config).build()?;
     let server = Vetis::from_config(server_config);
 
-    assert_eq!(
-        server
-            .config()
-            .hosts()
-            .len(),
-        1
-    );
+    assert_eq!(server.config().hosts().len(), 1);
     Ok(())
 }
 
@@ -106,12 +77,7 @@ async fn test_vetis_add_multiple_hosts() -> VetisTestResult<()> {
         let vhost_config = HostConfig::builder()
             .hostname(&format!("host{}", i))
             .root_directory("src/tests")
-            .add_bind_address(
-                "127.0.0.1"
-                    .parse::<IpAddr>()
-                    .unwrap(),
-                8080,
-            )
+            .add_bind_address("127.0.0.1".parse::<IpAddr>().unwrap(), 8080)
             .add_hook(handler_hook)
             .build()?;
 

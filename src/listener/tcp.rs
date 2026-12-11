@@ -33,24 +33,15 @@ pub struct TcpListener {
 
 impl Hash for TcpListener {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.config
-            .port()
-            .hash(state);
-        self.config
-            .interface()
-            .hash(state);
+        self.config.port().hash(state);
+        self.config.interface().hash(state);
     }
 }
 
 impl PartialEq for TcpListener {
     fn eq(&self, other: &Self) -> bool {
         self.config.port() == other.config.port()
-            && self
-                .config
-                .interface()
-                == other
-                    .config
-                    .interface()
+            && self.config.interface() == other.config.interface()
     }
 }
 
@@ -95,9 +86,7 @@ impl TcpListener {
         let service = HttpService::new(hosts.clone(), client_addr);
         let is_tls = buf.starts_with(&[0x16, 0x03]);
         let handle = if is_tls {
-            let conns = self
-                .connections
-                .clone();
+            let conns = self.connections.clone();
             let mut shut_signal = shut_send.subscribe();
             tokio::spawn(async move {
                 let start_handshake = LazyConfigAcceptor::new(Acceptor::default(), peekable)
@@ -108,15 +97,12 @@ impl TcpListener {
                     return Err(VetisError::tls("Invalid hostname"));
                 };
 
-                let server_config: Arc<rustls::ServerConfig> = if let Some(config) =
-                    tls_config_resolver
-                        .hosts_tls_config
-                        .get(sni)
-                {
-                    config.clone()
-                } else {
-                    return Err(VetisError::tls("Missing host TLS configuration"));
-                };
+                let server_config: Arc<rustls::ServerConfig> =
+                    if let Some(config) = tls_config_resolver.hosts_tls_config.get(sni) {
+                        config.clone()
+                    } else {
+                        return Err(VetisError::tls("Missing host TLS configuration"));
+                    };
 
                 let tls_stream = start_handshake
                     .into_stream(server_config)
@@ -136,9 +122,7 @@ impl TcpListener {
                 }
             })
         } else {
-            let conns = self
-                .connections
-                .clone();
+            let conns = self.connections.clone();
             let mut shut_signal = shut_send.subscribe();
             task::spawn(async move {
                 let builder = auto::Builder::new(TokioExecutor::new());
@@ -155,9 +139,7 @@ impl TcpListener {
             })
         };
 
-        self.connections
-            .pin()
-            .insert(client_addr, handle);
+        self.connections.pin().insert(client_addr, handle);
 
         Ok(())
     }
@@ -169,9 +151,7 @@ impl vetis::listener::Listener for TcpListener {
     async fn reserve_port(&mut self) -> VetisResult<()> {
         if self.config.port() == 0 {
             let listener = tokio::net::TcpListener::bind((
-                self.config
-                    .interface()
-                    .to_string(),
+                self.config.interface().to_string(),
                 self.config.port(),
             ))
             .await
@@ -181,9 +161,7 @@ impl vetis::listener::Listener for TcpListener {
                 .local_addr()
                 .map_err(|e| VetisError::listener(ListenerError::Bind(e.to_compact_string())))?;
 
-            *self
-                .config
-                .port_mut() = local_addr.port();
+            *self.config.port_mut() = local_addr.port();
 
             self.inner = Some(listener);
         }
@@ -192,8 +170,7 @@ impl vetis::listener::Listener for TcpListener {
     }
 
     fn port_mut(&mut self) -> &mut u16 {
-        self.config
-            .port_mut()
+        self.config.port_mut()
     }
 
     fn config(&self) -> &ListenerConfig {
@@ -209,12 +186,7 @@ impl vetis::listener::Listener for TcpListener {
 
         self.state = ListenerState::Starting;
 
-        let addr = SocketAddr::new(
-            *self
-                .config
-                .interface(),
-            self.config.port(),
-        );
+        let addr = SocketAddr::new(*self.config.interface(), self.config.port());
 
         let listener = if let Some(listener) = self.inner.take() {
             listener
@@ -233,9 +205,7 @@ impl vetis::listener::Listener for TcpListener {
                 continue;
             }
 
-            let result = listener
-                .accept()
-                .await;
+            let result = listener.accept().await;
 
             let Ok((tcp_stream, _)) = result else {
                 debug!(target: "server", "Cannot accept connection: {:?}", result.err());
@@ -246,8 +216,13 @@ impl vetis::listener::Listener for TcpListener {
                 return Err(VetisError::tcp("Unkown client address"));
             };
 
-            self.accept(tcp_stream, client_addr, hosts.clone(), tls_config_resolver.clone())
-                .await?;
+            self.accept(
+                tcp_stream,
+                client_addr,
+                hosts.clone(),
+                tls_config_resolver.clone(),
+            )
+            .await?;
         }
     }
 
@@ -266,11 +241,7 @@ impl vetis::listener::Listener for TcpListener {
             }
         }
 
-        for handle in self
-            .connections
-            .pin()
-            .values()
-        {
+        for handle in self.connections.pin().values() {
             handle.abort();
         }
 

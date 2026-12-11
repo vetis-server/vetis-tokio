@@ -24,10 +24,7 @@ impl TlsConfigResolver {
     pub(crate) fn create_tls_config(hosts: VetisHosts<Host>) -> Result<Self, VetisError> {
         let hosts = hosts.clone();
         let mut hosts_tls_config = HashMap::new();
-        for (hostname, host) in hosts
-            .pin_owned()
-            .iter()
-        {
+        for (hostname, host) in hosts.pin_owned().iter() {
             if let Some(tls) = host.tls() {
                 let mut alpns: HashSet<Vec<u8>> = HashSet::new();
 
@@ -60,11 +57,7 @@ impl TlsConfigResolver {
                     .rsplit_once(':')
                     .unwrap_or_else(|| (hostname, "443"));
 
-                alpns.extend(
-                    tls.supported_alpns()
-                        .iter()
-                        .map(From::<&Alpn>::from),
-                );
+                alpns.extend(tls.supported_alpns().iter().map(From::<&Alpn>::from));
 
                 let mut tls_config = if tls.client_auth() {
                     let mut roots = RootCertStore::empty();
