@@ -44,20 +44,22 @@ async fn test_host_tls_and_mutable_config() -> Result<(), Box<dyn std::error::Er
         .hostname("after")
         .add_bind_address(Ipv4Addr::LOCALHOST, 8080)
         .build()?;
-    assert_eq!(
-        host.config()
-            .hostname(),
-        "after"
-    );
+    assert_eq!(host.config().hostname(), "after");
     Ok(())
 }
 
 #[tokio::test]
 async fn test_cert_not_exits() -> Result<(), Box<dyn std::error::Error>> {
     let port = random_range(9000..=20000);
-    let host =
-        create_host(create_hello_hook(), "localhost", port, CA_CERT, "/some/cert", SERVER_KEY)
-            .await;
+    let host = create_host(
+        create_hello_hook(),
+        "localhost",
+        port,
+        CA_CERT,
+        "/some/cert",
+        SERVER_KEY,
+    )
+    .await;
     expect(host.is_err()).to_be(truthy());
     Ok(())
 }
@@ -65,9 +67,15 @@ async fn test_cert_not_exits() -> Result<(), Box<dyn std::error::Error>> {
 #[tokio::test]
 async fn test_key_not_exits() -> Result<(), Box<dyn std::error::Error>> {
     let port = random_range(9000..=20000);
-    let host =
-        create_host(create_hello_hook(), "localhost", port, CA_CERT, SERVER_CERT, "/some/key")
-            .await;
+    let host = create_host(
+        create_hello_hook(),
+        "localhost",
+        port,
+        CA_CERT,
+        SERVER_CERT,
+        "/some/key",
+    )
+    .await;
     expect(host.is_err()).to_be(truthy());
     Ok(())
 }

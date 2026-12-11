@@ -59,9 +59,7 @@ impl VetisBuilder {
     ///
     /// * `host` - A type implementing the `HostConfig` trait
     pub fn add_host(mut self, host: HostConfig) -> Self {
-        self.config
-            .hosts_mut()
-            .push(host);
+        self.config.hosts_mut().push(host);
         self
     }
 
@@ -134,7 +132,10 @@ impl Vetis {
 
     /// Create a new vetis instance builder
     pub fn builder() -> VetisBuilder {
-        VetisBuilder { config: ServerConfig::default(), cache: None }
+        VetisBuilder {
+            config: ServerConfig::default(),
+            cache: None,
+        }
     }
 
     async fn start_cache(&mut self) -> VetisResult<()> {
@@ -163,30 +164,19 @@ impl Vetis {
         let hosts = HashMap::new();
         for host_config in self.config.hosts() {
             // Check if HTTP/1.1 or HTTP/2 are enabled for this server
-            let has_tcp_listener = host_config
-                .protos()
-                .contains(&Version::HTTP_11)
-                || host_config
-                    .protos()
-                    .contains(&Version::HTTP_2);
+            let has_tcp_listener = host_config.protos().contains(&Version::HTTP_11)
+                || host_config.protos().contains(&Version::HTTP_2);
 
             // Check if HTTP/2 is enabled for this server
             #[cfg(feature = "http3")]
-            let has_udp_listener = host_config
-                .protos()
-                .contains(&Version::HTTP_3);
+            let has_udp_listener = host_config.protos().contains(&Version::HTTP_3);
 
             // If the server has a cache configuration and the host does not have its own cache configuration,
             // we will use the server's cache configuration for this host.
             // This allows for a default cache configuration to be applied to hosts that do not have their own specific cache settings.
             if let Some(server_cache_config) = server_cache_config {
-                if host_config
-                    .cache()
-                    .is_none()
-                {
-                    host_config
-                        .cache()
-                        .replace(server_cache_config);
+                if host_config.cache().is_none() {
+                    host_config.cache().replace(server_cache_config);
                 }
             }
 
@@ -195,10 +185,7 @@ impl Vetis {
             let host = Arc::new(host);
 
             // Bind hosts to listeners
-            for (ip, port) in host_config
-                .bind_addresses()
-                .iter()
-            {
+            for (ip, port) in host_config.bind_addresses().iter() {
                 let listener_config = ListenerConfig::builder()
                     .interface(*ip)
                     .port(*port)
@@ -210,20 +197,12 @@ impl Vetis {
 
                 if has_tcp_listener {
                     let mut listener = Listener::Tcp(TcpListener::new(listener_config.clone()));
-                    if listener
-                        .config()
-                        .port()
-                        == 0
-                    {
+                    if listener.config().port() == 0 {
                         // If port is set to 0 on config, that means we should ask OS for a port
-                        listener
-                            .reserve_port()
-                            .await?;
+                        listener.reserve_port().await?;
                         #[cfg(feature = "http3")]
                         {
-                            port = listener
-                                .config()
-                                .port();
+                            port = listener.config().port();
                         }
                     }
                     listeners.insert(listener);
@@ -235,16 +214,9 @@ impl Vetis {
 
                     let mut listener = Listener::Udp(UdpListener::new(listener_config.clone()));
                     // UDP is asking for reserve port and not for port which has been assigned to TCP
-                    if port == 0
-                        && listener
-                            .config()
-                            .port()
-                            == 0
-                    {
+                    if port == 0 && listener.config().port() == 0 {
                         // If port is set to 0 on config, that means we should ask OS for a port
-                        listener
-                            .reserve_port()
-                            .await?;
+                        listener.reserve_port().await?;
                     // Got an port assigned to TCP listener, use same on UDP listener
                     } else if port > 0 {
                         listener.reassign_port(port);
@@ -255,15 +227,11 @@ impl Vetis {
 
                 // Normalize hostname based on default ports
                 let hostname = match port {
-                    80 | 443 => host_config
-                        .hostname()
-                        .to_string(),
+                    80 | 443 => host_config.hostname().to_string(),
                     _ => format!("{}:{}", host_config.hostname(), port),
                 };
 
-                hosts
-                    .pin()
-                    .insert(hostname, host.clone());
+                hosts.pin().insert(hostname, host.clone());
             }
         }
 
@@ -277,12 +245,8 @@ impl Vetis {
 
             let addr = format!(
                 "{}:{}",
-                listener
-                    .config()
-                    .interface(),
-                listener
-                    .config()
-                    .port()
+                listener.config().interface(),
+                listener.config().port()
             );
             match &listener {
                 Listener::Tcp(_) => {
@@ -307,8 +271,7 @@ impl Vetis {
             };
 
             // Start a listener and keep an handle for graceful shutdown
-            self.listeners
-                .spawn(listener_future);
+            self.listeners.spawn(listener_future);
         }
 
         let mut addresses = String::new();
@@ -350,23 +313,15 @@ impl vetis::VetisServer for Vetis {
     }
 
     fn cache(&self) -> Option<&dyn VetisCache> {
-        self.cache
-            .as_ref()
-            .map(|c| c.as_ref())
+        self.cache.as_ref().map(|c| c.as_ref())
     }
 
     fn cache_mut(&mut self) -> Option<&mut dyn VetisCache> {
-        self.cache
-            .as_mut()
-            .map(|c| c.as_mut() as _)
+        self.cache.as_mut().map(|c| c.as_mut() as _)
     }
 
     async fn start(&mut self) -> VetisResult<()> {
-        if self
-            .config
-            .hosts()
-            .is_empty()
-        {
+        if self.config.hosts().is_empty() {
             return Err(VetisError::host(HostError::NoHosts));
         }
 
@@ -380,11 +335,9 @@ impl vetis::VetisServer for Vetis {
 
         self.state = ServerState::Starting;
 
-        self.start_cache()
-            .await?;
+        self.start_cache().await?;
 
-        self.start_listeners()
-            .await?;
+        self.start_listeners().await?;
 
         self.state = ServerState::Running;
 
@@ -406,11 +359,7 @@ impl vetis::VetisServer for Vetis {
             let _ = signal.send(true);
         }
 
-        while let Some(handle) = self
-            .listeners
-            .join_next()
-            .await
-        {
+        while let Some(handle) = self.listeners.join_next().await {
             match handle {
                 Ok(_) => {
                     info!(target: "server", "Listener stopped successfully!");

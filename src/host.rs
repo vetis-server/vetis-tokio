@@ -40,52 +40,40 @@ async fn build_tls(
     root_directory: Option<&PathBuf>,
 ) -> VetisResult<Option<Tls>> {
     if let Some(root_dir) = root_directory {
-        let cert_path = if tls_config
-            .cert_file()
-            .is_relative()
-        {
+        let cert_path = if tls_config.cert_file().is_relative() {
             PathBuf::from_iter([root_dir, tls_config.cert_file()])
         } else {
-            tls_config
-                .cert_file()
-                .to_path_buf()
+            tls_config.cert_file().to_path_buf()
         };
 
         if !cert_path.exists() {
-            return Err(VetisError::config(ConfigError::tls("Certificate not found!")));
+            return Err(VetisError::config(ConfigError::tls(
+                "Certificate not found!",
+            )));
         }
 
-        let cert = fs::read(cert_path)
-            .await
-            .map_err(|e| {
-                VetisError::config(ConfigError::tls(format_compact!(
-                    "Could not load certificate: {}",
-                    e.to_string()
-                )))
-            })?;
-        let key_path = if tls_config
-            .key_file()
-            .is_relative()
-        {
+        let cert = fs::read(cert_path).await.map_err(|e| {
+            VetisError::config(ConfigError::tls(format_compact!(
+                "Could not load certificate: {}",
+                e.to_string()
+            )))
+        })?;
+        let key_path = if tls_config.key_file().is_relative() {
             PathBuf::from_iter([root_dir, tls_config.key_file()])
         } else {
-            tls_config
-                .key_file()
-                .to_path_buf()
+            tls_config.key_file().to_path_buf()
         };
 
         if !key_path.exists() {
             return Err(VetisError::config(ConfigError::tls("Key not found!")));
         }
 
-        let key = fs::read(&key_path)
-            .await
-            .map_err(|e| {
-                VetisError::config(ConfigError::tls(format_compact!(
-                    "Could not load key: {}",
-                    e.to_string()
-                )))
-            })?;
+        let key = fs::read(&key_path).await.map_err(|e| {
+            VetisError::config(ConfigError::tls(format_compact!(
+                "Could not load key: {}",
+                e.to_string()
+            )))
+        })?;
 
         let mut tls = Tls::from_cert_and_key(&cert, &key);
         if let Some(ca_file) = tls_config.ca_file() {
@@ -96,54 +84,46 @@ async fn build_tls(
             };
 
             if !ca_path.exists() {
-                return Err(VetisError::config(ConfigError::tls("CA certificate not found!")));
+                return Err(VetisError::config(ConfigError::tls(
+                    "CA certificate not found!",
+                )));
             }
 
-            let ca = fs::read(&ca_path)
-                .await
-                .map_err(|e| {
-                    VetisError::config(ConfigError::tls(format_compact!(
-                        "Could not load ca certificate: {}",
-                        e.to_string()
-                    )))
-                })?;
+            let ca = fs::read(&ca_path).await.map_err(|e| {
+                VetisError::config(ConfigError::tls(format_compact!(
+                    "Could not load ca certificate: {}",
+                    e.to_string()
+                )))
+            })?;
 
             tls = tls.with_ca(&ca);
         }
 
         Ok(Some(tls))
     } else {
-        if !tls_config
-            .cert_file()
-            .exists()
-        {
-            return Err(VetisError::config(ConfigError::tls("Certificate not found!")));
+        if !tls_config.cert_file().exists() {
+            return Err(VetisError::config(ConfigError::tls(
+                "Certificate not found!",
+            )));
         }
 
-        let cert = fs::read(tls_config.cert_file())
-            .await
-            .map_err(|e| {
-                VetisError::config(ConfigError::tls(format_compact!(
-                    "Could not load certificate: {}",
-                    e.to_string()
-                )))
-            })?;
+        let cert = fs::read(tls_config.cert_file()).await.map_err(|e| {
+            VetisError::config(ConfigError::tls(format_compact!(
+                "Could not load certificate: {}",
+                e.to_string()
+            )))
+        })?;
 
-        if !tls_config
-            .key_file()
-            .exists()
-        {
+        if !tls_config.key_file().exists() {
             return Err(VetisError::config(ConfigError::tls("Key not found!")));
         }
 
-        let key = fs::read(tls_config.key_file())
-            .await
-            .map_err(|e| {
-                VetisError::config(ConfigError::tls(format_compact!(
-                    "Could not load key: {}",
-                    e.to_string()
-                )))
-            })?;
+        let key = fs::read(tls_config.key_file()).await.map_err(|e| {
+            VetisError::config(ConfigError::tls(format_compact!(
+                "Could not load key: {}",
+                e.to_string()
+            )))
+        })?;
 
         let mut tls = Tls::from_cert_and_key(&cert, &key);
         if let Some(ca_file) = tls_config.ca_file() {
@@ -151,14 +131,12 @@ async fn build_tls(
                 return Err(VetisError::config(ConfigError::tls("Key not found!")));
             }
 
-            let ca = fs::read(ca_file)
-                .await
-                .map_err(|e| {
-                    VetisError::config(ConfigError::tls(format_compact!(
-                        "Could not load key: {}",
-                        e.to_string()
-                    )))
-                })?;
+            let ca = fs::read(ca_file).await.map_err(|e| {
+                VetisError::config(ConfigError::tls(format_compact!(
+                    "Could not load key: {}",
+                    e.to_string()
+                )))
+            })?;
 
             tls = tls.with_ca(&ca);
         }
@@ -188,7 +166,13 @@ impl Host {
             .map_err(|e| VetisError::matcher(e.to_compact_string()))?;
 
         let env = Arc::new(env);
-        Ok(Self { config, hooks: Vec::new(), cache: None, tls: None, env })
+        Ok(Self {
+            config,
+            hooks: Vec::new(),
+            cache: None,
+            tls: None,
+            env,
+        })
     }
 
     /// Add a hook to the host
@@ -205,11 +189,9 @@ impl Host {
                 .compile(self.env.clone())
                 .expect("Could not compile matcher!");
         }
-        self.hooks
-            .push(Box::new(hook));
+        self.hooks.push(Box::new(hook));
 
-        self.hooks
-            .sort_by_key(|hook| hook.phase());
+        self.hooks.sort_by_key(|hook| hook.phase());
     }
 
     fn check_uri<'a>(&'a self, uri: &'a str) -> VetisResult<bool> {
@@ -231,12 +213,7 @@ impl vetis::host::Host for Host {
             // Initialize TLS
 
             let tls = if let Some(tls_config) = self.config.tls() {
-                build_tls(
-                    tls_config,
-                    self.config
-                        .root_directory(),
-                )
-                .await?
+                build_tls(tls_config, self.config.root_directory()).await?
             } else {
                 None
             };
@@ -264,13 +241,11 @@ impl vetis::host::Host for Host {
                     if let Some(matcher) = hook.matcher_mut() {
                         matcher.compile(self.env.clone())?;
                     }
-                    self.hooks
-                        .push(hook);
+                    self.hooks.push(hook);
                 }
             }
 
-            self.hooks
-                .sort_by_key(|hook| hook.phase());
+            self.hooks.sort_by_key(|hook| hook.phase());
 
             Ok(())
         };
@@ -295,15 +270,11 @@ impl vetis::host::Host for Host {
     }
 
     fn cache(&self) -> Option<&dyn VetisCache> {
-        self.cache
-            .as_ref()
-            .map(|c| c.as_ref())
+        self.cache.as_ref().map(|c| c.as_ref())
     }
 
     fn cache_mut(&mut self) -> Option<&mut dyn VetisCache> {
-        self.cache
-            .as_mut()
-            .map(|c| c.as_mut() as _)
+        self.cache.as_mut().map(|c| c.as_mut() as _)
     }
 
     fn hooks(&self) -> &VetisHooks {
@@ -329,19 +300,9 @@ impl vetis::host::Host for Host {
                     .unwrap_or("Unknown status code"),
             );
 
-            if let Some(status_pages) = &self
-                .config
-                .status_pages()
-            {
-                if let Some(page) = status_pages.get(
-                    &error
-                        .status_code()
-                        .as_u16(),
-                ) {
-                    if let Some(dir) = self
-                        .config
-                        .root_directory()
-                    {
+            if let Some(status_pages) = &self.config.status_pages() {
+                if let Some(page) = status_pages.get(&error.status_code().as_u16()) {
+                    if let Some(dir) = self.config.root_directory() {
                         let file = dir.join(page);
                         if file.exists() {
                             let result = File::open(file).await;
@@ -349,11 +310,7 @@ impl vetis::host::Host for Host {
                                 let content = ReaderStream::new(data).map_ok(Frame::data);
                                 let body = StreamBody::new(content);
                                 return Ok(Response::builder()
-                                    .status(
-                                        error
-                                            .status_code()
-                                            .into(),
-                                    )
+                                    .status(error.status_code().into())
                                     .body(HttpBody::stream(body)));
                             }
                         } else {
@@ -370,10 +327,7 @@ impl vetis::host::Host for Host {
     }
 
     fn route<'a>(&'a self, mut request: Request) -> VetisFutureResult<'a, Response> {
-        let uri_path: String = request
-            .uri()
-            .path()
-            .into();
+        let uri_path: String = request.uri().path().into();
 
         let mut response = None;
         let future = async move {
@@ -403,27 +357,21 @@ impl vetis::host::Host for Host {
                         HookPhase::PostRead | HookPhase::Rewrite | HookPhase::Access
                             if response.is_none() =>
                         {
-                            hook.handle(request, response)
-                                .await
+                            hook.handle(request, response).await
                         }
                         HookPhase::Content if response.is_none() => {
                             if let Some(cache) = &self.cache
                                 && cache.has_matches(&expr_context)
                             {
-                                if let Ok(Some(response)) = cache
-                                    .lookup(&request)
-                                    .await
-                                {
+                                if let Ok(Some(response)) = cache.lookup(&request).await {
                                     Ok((request, Some(response)))
                                 } else {
-                                    let (request, response) = hook
-                                        .handle(request, response)
-                                        .await?;
+                                    let (request, response) =
+                                        hook.handle(request, response).await?;
 
                                     if let Some(handler_response) = response {
-                                        let response = cache
-                                            .store(&request, handler_response)
-                                            .await?;
+                                        let response =
+                                            cache.store(&request, handler_response).await?;
 
                                         Ok((request, Some(response)))
                                     } else {
@@ -431,13 +379,11 @@ impl vetis::host::Host for Host {
                                     }
                                 }
                             } else {
-                                hook.handle(request, response)
-                                    .await
+                                hook.handle(request, response).await
                             }
                         }
                         HookPhase::PostContent | HookPhase::Log => {
-                            hook.handle(request, response)
-                                .await
+                            hook.handle(request, response).await
                         }
                         _ => {
                             continue;
@@ -448,9 +394,7 @@ impl vetis::host::Host for Host {
                         && let HostError::Runtime(e) = &**host_error
                     {
                         error_span!("request", host = %self.config.hostname(), "Error: {}", e.to_string());
-                        return self
-                            .serve_status_page(e.clone())
-                            .await;
+                        return self.serve_status_page(e.clone()).await;
                     }
 
                     (request, response) = result.unwrap();

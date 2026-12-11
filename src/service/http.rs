@@ -27,7 +27,10 @@ where
 {
     /// Create a new HttpService
     pub fn new(hosts: VetisHosts<H>, client_addr: SocketAddr) -> Self {
-        HttpService { hosts: hosts.clone(), client_addr }
+        HttpService {
+            hosts: hosts.clone(),
+            client_addr,
+        }
     }
 }
 
@@ -43,19 +46,12 @@ where
 
     fn call(&self, mut req: http::request::Request<Incoming>) -> Self::Future {
         let hosts = self.hosts.clone();
-        req.extensions_mut()
-            .insert(
-                self.client_addr
-                    .ip(),
-            );
+        req.extensions_mut().insert(self.client_addr.ip());
         let future = async move {
             let Some(hostname) = req
                 .uri()
                 .authority()
-                .map(|a| {
-                    a.as_str()
-                        .to_string()
-                })
+                .map(|a| a.as_str().to_string())
                 .or_else(|| {
                     req.headers()
                         .get(header::HOST)
@@ -76,26 +72,14 @@ where
             let host = hosts.get(&hostname);
             if let Some(host) = host {
                 let uri = req.uri().clone();
-                if let Some(root_directory) = host
-                    .config()
-                    .root_directory()
-                {
-                    req.extensions_mut()
-                        .insert(root_directory.clone());
+                if let Some(root_directory) = host.config().root_directory() {
+                    req.extensions_mut().insert(root_directory.clone());
                 }
 
-                let content_length = req
-                    .headers()
-                    .get(CONTENT_LENGTH);
+                let content_length = req.headers().get(CONTENT_LENGTH);
                 if let Some(length) = content_length
-                    && let Ok(length) = length
-                        .to_str()
-                        .unwrap_or("0")
-                        .parse::<i32>()
-                    && length
-                        > host
-                            .config()
-                            .max_request_size()
+                    && let Ok(length) = length.to_str().unwrap_or("0").parse::<i32>()
+                    && length > host.config().max_request_size()
                 {
                     let response = crate::Response::builder()
                         .status(StatusCode::PAYLOAD_TOO_LARGE)
@@ -106,16 +90,9 @@ where
 
                 if let Some(scheme) = uri.scheme_str()
                     && (scheme.to_lowercase() == "http" || scheme.to_lowercase() == "ws")
-                    && host
-                        .config()
-                        .allow_unsafe_connections()
-                    && host
-                        .config()
-                        .tls()
-                        .is_some()
-                    && host
-                        .config()
-                        .enable_hsts()
+                    && host.config().allow_unsafe_connections()
+                    && host.config().tls().is_some()
+                    && host.config().enable_hsts()
                 {
                     let target = if let Some(query) = uri.query() {
                         format!("{scheme}s://{hostname}{}{}", uri.path(), query)
@@ -139,15 +116,11 @@ where
                 // Make a vetis request and route to appropriate path
                 let (parts, body) = req.into_parts();
                 let request = Request::from_parts(parts, HttpBody::incoming(body));
-                let vetis_response = host
-                    .route(request)
-                    .await?;
+                let vetis_response = host.route(request).await?;
 
                 // Add default headers
                 let mut response = vetis_response.into_inner();
-                let default_headers = host
-                    .config()
-                    .default_headers();
+                let default_headers = host.config().default_headers();
                 if let Some(default_headers) = default_headers {
                     for (key, value) in default_headers.iter() {
                         let header_name = HeaderName::from_bytes(key.as_bytes()).map_err(|e| {
@@ -158,9 +131,7 @@ where
                             VetisError::host(HostError::Runtime(RuntimeError::new(&e.to_string())))
                         })?;
 
-                        response
-                            .headers_mut()
-                            .insert(header_name, header_value);
+                        response.headers_mut().insert(header_name, header_value);
                     }
                 }
 
