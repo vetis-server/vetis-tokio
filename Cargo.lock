@@ -281,8 +281,8 @@ checksum = "4ff824b4ef32950130f90e1bc7001d588a867021da9663e9c05d641a7b055b8c"
 dependencies = [
  "bytes",
  "deboa",
- "h3",
- "h3-quinn",
+ "h3 0.0.8",
+ "h3-quinn 0.0.10",
  "http",
  "http-body-util",
  "hyper-body-utils",
@@ -331,8 +331,8 @@ dependencies = [
  "deboa-multipart",
  "deboa-tls",
  "futures",
- "h3",
- "h3-quinn",
+ "h3 0.0.8",
+ "h3-quinn 0.0.10",
  "hashbrown 0.17.1",
  "http",
  "hyper",
@@ -648,13 +648,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "h3"
+version = "0.0.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1f4e2c6a913fc1792a3f22d0e4b6f48378956aec17a6dc5a59b52c2e7138944e"
+dependencies = [
+ "bytes",
+ "fastrand",
+ "futures-util",
+ "http",
+ "pin-project-lite",
+ "tokio",
+]
+
+[[package]]
 name = "h3-datagram"
 version = "0.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9d2c9f77921668673721ae40f17c729fc48b9e38a663858097cea547484fdf0f"
 dependencies = [
  "bytes",
- "h3",
+ "h3 0.0.8",
  "pin-project-lite",
 ]
 
@@ -666,9 +680,22 @@ checksum = "8b2e732c8d91a74731663ac8479ab505042fbf547b9a207213ab7fbcbfc4f8b4"
 dependencies = [
  "bytes",
  "futures",
- "h3",
+ "h3 0.0.8",
  "quinn",
  "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "h3-quinn"
+version = "0.0.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41dac2c8d40fbb0c18ba9b0293aad69b61d0de96fbdd0b6b286bd83d9392d0cf"
+dependencies = [
+ "bytes",
+ "futures-util",
+ "h3 0.0.9",
+ "quinn",
  "tokio-util",
 ]
 
@@ -680,7 +707,7 @@ checksum = "2d91a50fd582a5d67b1f756fba3cd9c66367ff4f23e1017c882f664d63b350a7"
 dependencies = [
  "bytes",
  "futures-util",
- "h3",
+ "h3 0.0.8",
  "h3-datagram",
  "http",
  "pin-project-lite",
@@ -794,8 +821,8 @@ dependencies = [
  "async-fn-stream",
  "bytes",
  "futures",
- "h3",
- "h3-quinn",
+ "h3 0.0.8",
+ "h3-quinn 0.0.10",
  "http",
  "http-body-util",
  "hyper",
@@ -2117,8 +2144,8 @@ dependencies = [
  "deboa-tokio",
  "futures-rustls",
  "futures-util",
- "h3",
- "h3-quinn",
+ "h3 0.0.8",
+ "h3-quinn 0.0.12",
  "h3-webtransport",
  "http",
  "http-body-util",
