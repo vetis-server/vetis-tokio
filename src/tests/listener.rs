@@ -14,8 +14,8 @@ fn listener(port: u16, interface: IpAddr) -> TcpListener {
 
 #[test]
 fn inequality_detects_port_or_interface_changes() {
-    let original = listener(8080, Ipv4Addr::UNSPECIFIED.into());
+    let original = listener(8080, Ipv4Addr::LOCALHOST.into());
 
-    assert!(original != listener(8081, Ipv4Addr::UNSPECIFIED.into()));
+    assert!(original != listener(8081, Ipv4Addr::LOCALHOST.into()));
     assert!(original != listener(8080, Ipv4Addr::LOCALHOST.into()));
 }
