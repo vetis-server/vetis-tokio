@@ -73,7 +73,7 @@ where
                     return Ok(response);
                 }
 
-                let vetis_response = host.route(request, logger.clone()).await;
+                let vetis_response = host.route(request).await;
 
                 let response = if let Err(err) = vetis_response {
                     error!(target: "server", "Error executing request: {:?}", err);

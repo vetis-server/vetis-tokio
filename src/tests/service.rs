@@ -7,7 +7,11 @@ use http::StatusCode;
 use hyper::service::Service;
 use hyper_body_utils::HttpBody;
 use std::{net::SocketAddr, sync::Arc};
-use vetis::{VetisHosts, errors::RuntimeError, host::HostConfig};
+use vetis::{
+    VetisHosts,
+    errors::{HostError, RuntimeError, VetisError},
+    host::{Host as _, HostConfig},
+};
 use vetis_matchers::request::PathMatcherConfig;
 
 async fn create_service(
@@ -24,14 +28,13 @@ async fn create_service(
         host_config = host_config.add_default_header(name, value);
     }
 
-    let host = Host::new(host_config.build()?).await?;
-
+    let mut host = Host::new(host_config.build()?)?;
+    host.init().await?;
     let hosts = papaya::HashMap::new();
     hosts.pin_owned().insert("localhost".into(), Arc::new(host));
     Ok(HttpService::new(
         VetisHosts::new(hosts.into()),
         SocketAddr::from(([127, 0, 0, 1], 12345)),
-        None,
     ))
 }
 
@@ -72,7 +75,9 @@ async fn http_service_returns_bad_request_for_unknown_host() {
 #[tokio::test]
 async fn http_service_maps_handler_errors_to_internal_server_error() {
     let handler = crate::tests::handler_fn(|_request| async move {
-        Err(RuntimeError::new("handler failed").into())
+        Err(VetisError::host(HostError::Runtime(RuntimeError::new(
+            "handler failed",
+        ))))
     });
     let service = create_service(handler, &[]).await.unwrap();
     let request = http::Request::builder()

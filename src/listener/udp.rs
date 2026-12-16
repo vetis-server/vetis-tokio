@@ -21,10 +21,10 @@ use tokio::{
     sync::watch,
     task::{self, JoinHandle},
 };
+use tracing::{debug, error, info};
 use vetis::{
-    LogSender, VetisHosts, VetisResult, debug, error,
+    VetisHosts, VetisResult,
     errors::{ListenerError, StartupError, VetisError},
-    info,
     listener::{ListenerConfig, ListenerState},
 };
 
@@ -82,14 +82,14 @@ impl vetis::listener::Listener for UdpListener {
                 UdpSocket::bind((self.config.interface().to_string(), self.config.port()))
                     .await
                     .map_err(|e| {
-                        VetisError::Listener(ListenerError::Bind(e.to_compact_string()))
+                        VetisError::listener(ListenerError::bind(e.to_compact_string()))
                     })?;
 
             let local_addr = listener
                 .local_addr()
-                .map_err(|e| VetisError::Listener(ListenerError::Bind(e.to_compact_string())))?;
+                .map_err(|e| VetisError::listener(ListenerError::bind(e.to_compact_string())))?;
 
-            self.config.reassign_port(local_addr.port());
+            *self.config.port_mut() = local_addr.port();
 
             self.inner = Some(listener);
         }
@@ -97,8 +97,8 @@ impl vetis::listener::Listener for UdpListener {
         Ok(())
     }
 
-    fn reassign_port(&mut self, port: u16) {
-        self.config.reassign_port(port);
+    fn port_mut(&mut self) -> &mut u16 {
+        self.config.port_mut()
     }
 
     fn config(&self) -> &ListenerConfig {
@@ -125,12 +125,10 @@ impl vetis::listener::Listener for UdpListener {
         .into_std()
         .map_err(|e| VetisError::bind(e.to_compact_string()))?;
 
-        let logger = self.logger.clone();
-
         let tls_config = TlsConfigResolver::create_tls_config(hosts.clone())?;
 
         let quic_config = QuicServerConfig::try_from()
-            .map_err(|e| VetisError::Startup(StartupError::Tls(e.to_compact_string())))?;
+            .map_err(|e| VetisError::startup(StartupError::Tls(e.to_compact_string())))?;
         let server_config = quinn::ServerConfig::with_crypto(Arc::new(quic_config));
 
         let runtime =
@@ -154,7 +152,7 @@ impl vetis::listener::Listener for UdpListener {
             let result = listener.accept().await;
 
             let Some(new_conn) = result else {
-                debug!(target: "server", "Cannot accept connection: {:?}", result.err());
+                debug!(target: "server", "Cannot accept connection");
                 continue;
             };
 
@@ -163,8 +161,7 @@ impl vetis::listener::Listener for UdpListener {
                 .map_err(|e| VetisError::udp(e.to_compact_string()))?;
 
             let client_addr = udp_stream.remote_address();
-            let service = HttpService::new(hosts.clone(), client_addr, self.logger.clone());
-            let logger = logger.clone();
+            let service = HttpService::new(hosts.clone(), client_addr);
             let conns = self.connections.clone();
 
             let (shut_send, _) = watch::channel(false);
@@ -180,7 +177,7 @@ impl vetis::listener::Listener for UdpListener {
                         info!(target: "server", "Closing connection {}...", &client_addr);
                         Ok(())
                     }
-                    res = builder.serve_connection(udp_stream, service, logger.clone()) => {
+                    res = builder.serve_connection(udp_stream, service) => {
                         conns.pin().remove(&client_addr);
                         res.map_err(|e| VetisError::tls(e.to_compact_string()))
                     }
@@ -336,7 +333,6 @@ impl Builder {
         &self,
         conn: quinn::Connection,
         service: HttpService<Host>,
-        logger: Option<Logger<LogSender>>,
     ) -> VetisResult<()> {
         let mut server_builder = server::builder();
 
@@ -358,9 +354,9 @@ impl Builder {
                 let result = if req.method() == Method::CONNECT
                     && req.extensions().get::<Protocol>() == Some(&Protocol::WEB_TRANSPORT)
                 {
-                    self.serve_raw(req, stream, &service, logger.clone()).await
+                    self.serve_raw(req, stream, &service).await
                 } else {
-                    self.serve_http(req, stream, &service, logger.clone()).await
+                    self.serve_http(req, stream, &service).await
                 };
 
                 if result.is_err() {

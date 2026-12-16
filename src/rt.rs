@@ -203,7 +203,7 @@ impl Vetis {
                         listener.reserve_port().await?;
                     // Got an port assigned to TCP listener, use same on UDP listener
                     } else if port > 0 {
-                        listener.reassign_port(port);
+                        *listener.port_mut() = port;
                     }
 
                     listeners.insert(listener);
