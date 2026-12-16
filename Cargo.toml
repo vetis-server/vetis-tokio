@@ -22,7 +22,7 @@ ignored = ["h3", "quinn"]
 all-features = true
 
 [features]
-default = ["http2", "http3", "rust-tls"]
+default = ["http2", "rust-tls"]
 
 rust-tls = ["dep:tokio-rustls", "dep:rustls", "rustls-provider"]
 
