@@ -58,15 +58,9 @@ impl PartialEq for UdpListener {
 }
 
 impl UdpListener {
-    /// Create a new listener
+    /// Creates a new listener
     ///
-    /// # Arguments
-    ///
-    /// * `config` - A `ListenerConfig` instance containing the listener configuration.
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - A new `UdpListener` instance.
+    /// A listener is created with a default Stopped state.
     pub fn new(config: ListenerConfig) -> Self {
         Self {
             config,

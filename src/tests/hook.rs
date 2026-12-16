@@ -1,3 +1,5 @@
+use std::net::Ipv4Addr;
+
 use crate::{
     hook::{HandlerHookConfig, handler_fn},
     host::Host,
@@ -348,7 +350,12 @@ async fn test_status_page_falls_back_to_reason() -> Result<(), Box<dyn std::erro
 
 #[tokio::test]
 async fn test_status_page_without_configuration() -> Result<(), Box<dyn std::error::Error>> {
-    let mut host = crate::host::Host::new(HostConfig::builder().hostname("localhost").build()?)?;
+    let mut host = crate::host::Host::new(
+        HostConfig::builder()
+            .hostname("localhost")
+            .add_bind_address(Ipv4Addr::LOCALHOST, 9001)
+            .build()?,
+    )?;
     host.init().await?;
     let response = host
         .serve_status_page(

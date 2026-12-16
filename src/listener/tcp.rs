@@ -46,15 +46,9 @@ impl PartialEq for TcpListener {
 }
 
 impl TcpListener {
-    /// Create a new listener
+    /// Creates a new listener
     ///
-    /// # Arguments
-    ///
-    /// * `config` - A `ListenerConfig` instance containing the listener configuration.
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - A new `TcpListener` instance.
+    /// A listener is created with a default Stopped state.
     pub fn new(config: ListenerConfig) -> Self {
         Self {
             config,

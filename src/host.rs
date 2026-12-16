@@ -148,13 +148,9 @@ async fn build_tls(
 impl Host {
     /// Create a new host
     ///
-    /// # Arguments
+    /// # Errors
     ///
-    /// * `host_config` - A `HostConfig` instance containing the host configuration.
-    ///
-    /// # Returns
-    ///
-    /// * `VetisResult<Self>` - A new `Host` instance.
+    /// Returns an [`vetis::errors::VetisError`] if a library can't be added to CEL Env.
     pub fn new(config: HostConfig) -> VetisResult<Host> {
         let mut env = Env::stdlib();
         env.set_options(
@@ -177,9 +173,7 @@ impl Host {
 
     /// Add a hook to the host
     ///
-    /// # Arguments
-    ///
-    /// * `hook` - A `Hook` instance containing the path configuration.
+    /// Once this hook is added, all hosts will be sorted by phase.
     pub fn add_hook<H>(&mut self, mut hook: H)
     where
         H: VetisHook + 'static,
@@ -204,6 +198,18 @@ impl Host {
         {
             Ok(uri.contains("/./") || uri.contains("/../") || uri.contains(".."))
         }
+    }
+
+    /// Log a request and response
+    pub async fn log(&self, request: &Request, response: &Response) -> VetisResult<()> {
+        error_span!(
+            "request",
+            host = %self.config.hostname(),
+            method = %request.method(),
+            uri = %request.uri(),
+            status = %response.status()
+        );
+        Ok(())
     }
 }
 
@@ -382,9 +388,7 @@ impl vetis::host::Host for Host {
                                 hook.handle(request, response).await
                             }
                         }
-                        HookPhase::PostContent | HookPhase::Log => {
-                            hook.handle(request, response).await
-                        }
+                        HookPhase::PostContent => hook.handle(request, response).await,
                         _ => {
                             continue;
                         }

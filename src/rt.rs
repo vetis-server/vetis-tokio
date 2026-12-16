@@ -28,20 +28,12 @@ impl VetisBuilder {
     /// You can either add a complete server configuration.
     ///
     /// This method is useful to add extra config settings to server.
-    ///
-    /// # Arguments
-    ///
-    /// * `config` - Server configuration
     pub fn config(mut self, config: ServerConfig) -> Self {
         self.config = config;
         self
     }
 
     /// Adds cache to the server.
-    ///
-    /// # Arguments
-    ///
-    /// * `cache` - A type implementing cache trait
     pub fn cache<C>(mut self, cache: C) -> Self
     where
         C: Cache + 'static,
@@ -54,10 +46,6 @@ impl VetisBuilder {
     ///
     /// Hosts allow you to handle multiple domains on a single server instance.
     /// Each host is identified by its domain name.
-    ///
-    /// # Arguments
-    ///
-    /// * `host` - A type implementing the `HostConfig` trait
     pub fn add_host(mut self, host: HostConfig) -> Self {
         self.config.hosts_mut().push(host);
         self
@@ -111,10 +99,6 @@ pub struct Vetis {
 
 impl Vetis {
     /// Creates a new `Vetis` server instance with the given configuration.
-    ///
-    /// # Arguments
-    ///
-    /// * `config` - Server configuration containing listeners and global settings
     pub fn from_config(config: ServerConfig) -> Vetis {
         Vetis {
             config,

@@ -125,17 +125,17 @@ async fn test_http_redirects_to_tls_when_hsts_is_enabled() -> VetisTestResult<()
 async fn test_unknown_host() -> VetisTestResult<()> {
     let port = random_range(9000..=20000);
     let host = HostConfig::builder()
-        .hostname("localhost")
+        .hostname("localhosts")
         .allow_unsafe_connections(true)
         .add_proto(Version::HTTP_11)
-        .add_bind_address(Ipv4Addr::LOCALHOST, port)
+        .add_bind_address(Ipv4Addr::UNSPECIFIED, port)
         .add_hook(create_hello_hook())
         .build()?;
     let mut server = crate::Vetis::builder().add_host(host).build();
 
     server.start().await?;
 
-    let response = request::get(format!("http://127.0.0.1:{port}/hello"))?
+    let response = request::get(format!("http://localhost:{port}/hello"))?
         .send_with(&Client::default())
         .await?;
 

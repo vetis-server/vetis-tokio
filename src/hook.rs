@@ -78,10 +78,6 @@ pub struct HandlerHookConfigBuilder {
 
 impl HandlerHookConfigBuilder {
     /// Allow set a matcher
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
     pub fn matcher<M>(mut self, matcher: M) -> Self
     where
         M: MatcherConfig + Send + Sync + 'static,
@@ -91,24 +87,12 @@ impl HandlerHookConfigBuilder {
     }
 
     /// Allow set handler function
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The handler function
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder
     pub fn handler(mut self, handler: HandlerFn) -> Self {
         self.handler = Some(handler);
         self
     }
 
     /// Build the handler hook
-    ///
-    /// # Returns
-    ///
-    /// * `Result<HandlerHookConfig, VetisError>` - The handler path or error
     pub fn build(self) -> Result<HandlerHookConfig, VetisError> {
         Ok(HandlerHookConfig {
             matcher: self.matcher,
@@ -161,10 +145,6 @@ impl vetis::hook::HookConfig for HandlerHookConfig {
 
 impl HandlerHookConfig {
     /// Creates a new `HandlerHookConfigBuilder` with default settings.
-    ///
-    /// # Returns
-    ///
-    /// * `HandlerHookConfigBuilder` - The builder.
     pub fn builder() -> HandlerHookConfigBuilder {
         HandlerHookConfigBuilder {
             matcher: None,
@@ -194,7 +174,15 @@ impl HandlerHook {
 
 impl Hook for HandlerHook {
     fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()> {
-        Box::pin(async move { Ok(()) })
+        Box::pin(async move {
+            let matcher = self
+                .config
+                .matcher
+                .as_ref()
+                .map(|matcher_config| matcher_config.boxed_matcher());
+            self.matcher = matcher;
+            Ok(())
+        })
     }
 
     fn has_matches(&self, context: &Context) -> bool {

@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 use tracing::{debug, error};
 use vetis::{Request, Response, VetisFutureResult, VetisHosts, errors::VetisError};
 
-/// HttpService is responsible for process HTTP1 and HTTP2 client requests
+/// HttpService is responsible for process HTTP3 client requests
 pub(crate) struct HttpService<H> {
     hosts: VetisHosts<H>,
     client_addr: SocketAddr,
