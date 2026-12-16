@@ -2501,6 +2501,8 @@ dependencies = [
 [[package]]
 name = "vetis-macros"
 version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ce3d8bd2f298b9a687649cc7985c70823bc7f129d3a9458af90608c0f0312bd6"
 dependencies = [
  "proc-macro2",
  "quote",
