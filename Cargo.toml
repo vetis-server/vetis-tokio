@@ -12,9 +12,6 @@ keywords = ["http", "networking", "tokio", "rest-server"]
 publish = true
 rust-version = "1.90.0"
 
-[lints.cargo]
-unused_dependencies = "deny"
-
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tarpaulin)'] }
 

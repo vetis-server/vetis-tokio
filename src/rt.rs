@@ -158,10 +158,10 @@ impl Vetis {
             // If the server has a cache configuration and the host does not have its own cache configuration,
             // we will use the server's cache configuration for this host.
             // This allows for a default cache configuration to be applied to hosts that do not have their own specific cache settings.
-            if let Some(server_cache_config) = server_cache_config {
-                if host_config.cache().is_none() {
-                    host_config.cache().replace(server_cache_config);
-                }
+            if let Some(server_cache_config) = server_cache_config
+                && host_config.cache().is_none()
+            {
+                host_config.cache().replace(server_cache_config);
             }
 
             let mut host = Host::new(host_config.clone())?;
