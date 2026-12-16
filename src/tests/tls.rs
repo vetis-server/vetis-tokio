@@ -93,7 +93,6 @@ async fn create_test_hosts_invalid_key() -> VetisTestResult<VetisHosts<Host>> {
 #[tokio::test]
 async fn test_tls_config_rejects_invalid_private_key() -> VetisTestResult<()> {
     let hosts = create_test_hosts_invalid_key().await?;
-
     assert!(crate::tls::TlsConfigResolver::create_tls_config(hosts).is_err());
     Ok(())
 }
@@ -103,7 +102,6 @@ async fn create_test_hosts_missing_ca_on_host() -> VetisTestResult<()> {
     let mut host = create_test_host(false).await?;
     host.init().await?;
     assert!(host.tls().unwrap().ca().is_none());
-
     Ok(())
 }
 
@@ -112,6 +110,5 @@ async fn create_test_hosts_has_ca_on_host() -> VetisTestResult<()> {
     let mut host = create_test_host(true).await?;
     host.init().await?;
     assert!(!host.tls().unwrap().ca().as_ref().unwrap().is_empty());
-
     Ok(())
 }
