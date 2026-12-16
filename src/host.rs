@@ -306,23 +306,22 @@ impl vetis::host::Host for Host {
                     .unwrap_or("Unknown status code"),
             );
 
-            if let Some(status_pages) = &self.config.status_pages() {
-                if let Some(page) = status_pages.get(&error.status_code().as_u16()) {
-                    if let Some(dir) = self.config.root_directory() {
-                        let file = dir.join(page);
-                        if file.exists() {
-                            let result = File::open(file).await;
-                            if let Ok(data) = result {
-                                let content = ReaderStream::new(data).map_ok(Frame::data);
-                                let body = StreamBody::new(content);
-                                return Ok(Response::builder()
-                                    .status(error.status_code().into())
-                                    .body(HttpBody::stream(body)));
-                            }
-                        } else {
-                            error_span!("request", host = %self.config.hostname(), "Could not find status page!");
-                        }
+            if let Some(status_pages) = &self.config.status_pages()
+                && let Some(page) = status_pages.get(&error.status_code().as_u16())
+                && let Some(dir) = self.config.root_directory()
+            {
+                let file = dir.join(page);
+                if file.exists() {
+                    let result = File::open(file).await;
+                    if let Ok(data) = result {
+                        let content = ReaderStream::new(data).map_ok(Frame::data);
+                        let body = StreamBody::new(content);
+                        return Ok(Response::builder()
+                            .status(error.status_code().into())
+                            .body(HttpBody::stream(body)));
                     }
+                } else {
+                    error_span!("request", host = %self.config.hostname(), "Could not find status page!");
                 }
             } else {
                 error_span!("request", host = %self.config.hostname(), "No configured status pages!");
@@ -430,6 +429,8 @@ impl vetis::host::Host for Host {
                     )
                     .await;
             };
+
+            self.log(&request, &response).await?;
 
             Ok(response)
         };

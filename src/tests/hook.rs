@@ -1,5 +1,3 @@
-use std::net::Ipv4Addr;
-
 use crate::{
     hook::{HandlerHookConfig, handler_fn},
     host::Host,
@@ -16,6 +14,7 @@ use deboa_tokio::{Client, HttpBody, cert::DeboaCertificate};
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use rand::random_range;
+use std::net::Ipv4Addr;
 use vetis::{
     VetisServer as _,
     errors::{HostError, RuntimeError, VetisError},
