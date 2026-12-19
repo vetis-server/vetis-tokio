@@ -2481,8 +2481,6 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vetis"
 version = "0.1.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ac865aa51c82ccf8be8e2688b87b410705c318e6bfc2e478afb5691818dfa22"
 dependencies = [
  "cel",
  "compact_str",
@@ -2501,8 +2499,6 @@ dependencies = [
 [[package]]
 name = "vetis-macros"
 version = "0.1.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce3d8bd2f298b9a687649cc7985c70823bc7f129d3a9458af90608c0f0312bd6"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2512,8 +2508,6 @@ dependencies = [
 [[package]]
 name = "vetis-matchers"
 version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "50d08ff260b3c16b7bea7c1b1ad3067b7a7c822ae3e44d873942ecfc342b1a6f"
 dependencies = [
  "cel",
  "compact_str",
