@@ -146,7 +146,7 @@ impl vetis::listener::Listener for UdpListener {
 
         loop {
             if self.state == ListenerState::ShuttingDown {
-                continue;
+                break;
             }
 
             let result = listener.accept().await;
@@ -186,6 +186,8 @@ impl vetis::listener::Listener for UdpListener {
 
             self.connections.pin().insert(client_addr, handle);
         }
+
+        self.connections.pin().clear();
 
         listener.wait_idle().await;
 

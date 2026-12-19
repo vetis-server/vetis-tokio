@@ -106,7 +106,7 @@ impl TcpListener {
                 let builder = auto::Builder::new(TokioExecutor::new());
                 tokio::select! {
                     _ = shut_signal.changed() => {
-                        info!("Closing connection {}...", &client_addr);
+                        info!(target: "server", "Closing connection {}...", &client_addr);
                         Ok(())
                     }
                     res = builder.serve_connection_with_upgrades(TokioIo::new(tls_stream), service) => {
@@ -122,7 +122,7 @@ impl TcpListener {
                 let builder = auto::Builder::new(TokioExecutor::new());
                 tokio::select! {
                     _ = shut_signal.changed() => {
-                        info!("Closing connection {}...", client_addr);
+                        info!(target: "server", "Closing connection {}...", client_addr);
                         Ok(())
                     }
                     res = builder.serve_connection_with_upgrades(TokioIo::new(peekable), service) => {
@@ -196,7 +196,7 @@ impl vetis::listener::Listener for TcpListener {
 
         loop {
             if self.state == ListenerState::ShuttingDown {
-                continue;
+                break;
             }
 
             let result = listener.accept().await;
@@ -218,6 +218,10 @@ impl vetis::listener::Listener for TcpListener {
             )
             .await?;
         }
+
+        self.connections.pin().clear();
+
+        Ok(())
     }
 
     async fn stop(mut self) -> VetisResult<()> {

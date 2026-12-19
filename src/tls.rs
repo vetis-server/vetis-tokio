@@ -35,7 +35,9 @@ impl TlsConfigResolver {
                 #[cfg(feature = "__rustls_symcrypt")]
                 let provider = rustls_symcrypt::default_symcrypt_provider();
 
-                let builder = rustls::ServerConfig::builder_with_provider(Arc::new(provider))
+                let provider = Arc::new(provider);
+
+                let builder = rustls::ServerConfig::builder_with_provider(provider.clone())
                     .with_protocol_versions(rustls::ALL_VERSIONS)
                     .map_err(|e| VetisError::startup(StartupError::Tls(e.to_compact_string())))?;
 
@@ -62,9 +64,12 @@ impl TlsConfigResolver {
                 let mut tls_config = if tls.client_auth() {
                     let mut roots = RootCertStore::empty();
                     roots.add_parsable_certificates(vec![ca_cert]);
-                    let client_verifier = WebPkiClientVerifier::builder(Arc::new(roots))
-                        .build()
-                        .map_err(|e| VetisError::Tls(e.to_compact_string()))?;
+                    let client_verifier = WebPkiClientVerifier::builder_with_provider(
+                        Arc::new(roots),
+                        provider.clone(),
+                    )
+                    .build()
+                    .map_err(|e| VetisError::Tls(e.to_compact_string()))?;
 
                     builder
                         .with_client_cert_verifier(client_verifier)
