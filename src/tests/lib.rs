@@ -53,7 +53,7 @@ async fn test_vetis_from_config_reserves_ephemeral_port() -> VetisTestResult<()>
         .hostname("localhost")
         .add_bind_address("127.0.0.1".parse::<IpAddr>().unwrap(), 0)
         .build()?;
-    let server_config = ServerConfig::builder().add_host(host_config).build()?;
+    let server_config = ServerConfig::builder().add_host(host_config).build();
     let server = Vetis::from_config(server_config);
 
     assert_eq!(server.config().hosts().len(), 1);

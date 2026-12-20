@@ -10,12 +10,14 @@ use tracing::{debug, error};
 use vetis::{
     VetisFutureResult, VetisHosts,
     errors::{RuntimeError, VetisError},
+    host::{ClientCertificates, ClientContext, HostContext},
 };
 
 /// HttpService is responsible for process HTTP1 and HTTP2 client requests
 pub(crate) struct HttpService<H> {
     hosts: VetisHosts<H>,
     client_addr: SocketAddr,
+    client_certs: Option<ClientCertificates>,
 }
 
 unsafe impl<H> Send for HttpService<H> {}
@@ -30,7 +32,13 @@ where
         HttpService {
             hosts: hosts.clone(),
             client_addr,
+            client_certs: None,
         }
+    }
+
+    pub fn with_client_certs(mut self, certs: Option<ClientCertificates>) -> Self {
+        self.client_certs = certs;
+        self
     }
 }
 
@@ -46,7 +54,9 @@ where
 
     fn call(&self, mut req: http::request::Request<Incoming>) -> Self::Future {
         let hosts = self.hosts.clone();
-        req.extensions_mut().insert(self.client_addr.ip());
+        req.extensions_mut().insert(
+            ClientContext::new(self.client_addr).with_certifcates(self.client_certs.clone()),
+        );
         let future = async move {
             let Some(hostname) = req
                 .uri()
@@ -72,9 +82,14 @@ where
             let host = hosts.get(&hostname);
             if let Some(host) = host {
                 let uri = req.uri().clone();
-                if let Some(root_directory) = host.config().root_directory() {
-                    req.extensions_mut().insert(root_directory.clone());
+
+                let mut host_context = HostContext::new(host.config().hostname())
+                    .with_root_directory(host.config().root_directory().cloned());
+                if let Some((ip, port)) = host.config().bind_addresses().first() {
+                    host_context = host_context.with_server_addr(SocketAddr::new(*ip, *port));
                 }
+
+                req.extensions_mut().insert(host_context);
 
                 let content_length = req.headers().get(CONTENT_LENGTH);
                 if let Some(length) = content_length

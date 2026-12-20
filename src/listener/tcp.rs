@@ -77,7 +77,7 @@ impl TcpListener {
             .await
             .map_err(|e| VetisError::tcp(e.to_compact_string()))?;
 
-        let service = HttpService::new(hosts.clone(), client_addr);
+        let mut service = HttpService::new(hosts.clone(), client_addr);
         let is_tls = buf.starts_with(&[0x16, 0x03]);
         let handle = if is_tls {
             let conns = self.connections.clone();
@@ -102,6 +102,9 @@ impl TcpListener {
                     .into_stream(server_config)
                     .await
                     .map_err(|e| VetisError::tls(e.to_compact_string()))?;
+
+                service = service
+                    .with_client_certs(tls_stream.get_ref().1.peer_certificates().map(Arc::from));
 
                 let builder = auto::Builder::new(TokioExecutor::new());
                 tokio::select! {

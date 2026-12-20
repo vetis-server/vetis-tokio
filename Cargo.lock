@@ -2489,6 +2489,7 @@ dependencies = [
  "hyper",
  "hyper-body-utils",
  "papaya",
+ "rustls-pki-types",
  "serde",
  "thiserror",
  "time",
