@@ -24,6 +24,30 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
+    - name: Checkout repository (vetis)
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+          persist-credentials: false
+          repository: "vetis-server/vetis"
+          path: 'vetis'
+          submodules: false
+
+    - name: Checkout repository (vetis-macros)
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+          persist-credentials: false
+          repository: "vetis-server/vetis-macros"
+          path: 'vetis-macros'
+          submodules: false
+
+    - name: Checkout repository (vetis-matchers)
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+          persist-credentials: false
+          repository: "vetis-server/vetis-matchers"
+          path: 'vetis-matchers'
+          submodules: false
+
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -39,14 +63,6 @@ jobs:
         tool: cargo-nextest
 
     - name: Run all tests
-      env:
-        CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-        GIT_TERMINAL_PROMPT: "0"
-        GIT_CONFIG_COUNT: "2"
-        GIT_CONFIG_KEY_0: credential.helper
-        GIT_CONFIG_VALUE_0: ""
-        GIT_CONFIG_KEY_1: http.https://github.com
-        GIT_CONFIG_VALUE_1: ""
       run: |
           cargo nextest run -j1 --no-fail-fast
 
