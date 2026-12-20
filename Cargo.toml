@@ -76,7 +76,7 @@ tokio-rustls = { version = "0.26.6", optional = true, default-features = false }
 tracing = "0.1.45"
 typetag = "0.2.22"
 urlencoding = "2.1.3"
-vetis = { git = "https://github.com/vetis-server/vetis", default-features = false, features = [
+vetis = { git = "https://github.com/vetis-server/vetis", branch = "api_fixes", default-features = false, features = [
   "multi-threaded",
 ] }
 vetis-matchers = { git = "https://github.com/vetis-server/vetis-matchers" }

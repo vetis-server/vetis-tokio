@@ -2501,7 +2501,7 @@ dependencies = [
 [[package]]
 name = "vetis"
 version = "0.1.7"
-source = "git+https://github.com/vetis-server/vetis#3b35ba1f9bd222598920de3de67f9090767ac756"
+source = "git+https://github.com/vetis-server/vetis?branch=api_fixes#11e41b89e1df6d3ce3632bbd6557c4117f851b70"
 dependencies = [
  "cel",
  "compact_str",
@@ -2510,6 +2510,7 @@ dependencies = [
  "hyper",
  "hyper-body-utils",
  "papaya",
+ "rustls-pki-types",
  "serde",
  "thiserror",
  "time",
@@ -2573,7 +2574,7 @@ dependencies = [
  "tracing",
  "typetag",
  "urlencoding",
- "vetis 0.1.7 (git+https://github.com/vetis-server/vetis)",
+ "vetis 0.1.7 (git+https://github.com/vetis-server/vetis?branch=api_fixes)",
  "vetis-macros",
  "vetis-matchers",
 ]
