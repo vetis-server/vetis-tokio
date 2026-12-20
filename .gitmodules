@@ -1,3 +1,4 @@
 [submodule "files"]
 	path = files
 	url = https://github.com/vetis-server/vetis-contrib.git
+	update = none
