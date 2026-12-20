@@ -29,7 +29,8 @@ jobs:
       with:
           persist-credentials: false
           repository: "vetis-server/vetis"
-          path: 'vetis'
+          path: '../vetis'
+          ref: 'api_fixes'
           submodules: false
 
     - name: Checkout repository (vetis-macros)
@@ -37,7 +38,7 @@ jobs:
       with:
           persist-credentials: false
           repository: "vetis-server/vetis-macros"
-          path: 'vetis-macros'
+          path: '../vetis-macros'
           submodules: false
 
     - name: Checkout repository (vetis-matchers)
@@ -45,7 +46,7 @@ jobs:
       with:
           persist-credentials: false
           repository: "vetis-server/vetis-matchers"
-          path: 'vetis-matchers'
+          path: '../vetis-matchers'
           submodules: false
 
     - name: Checkout repository
