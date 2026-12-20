@@ -95,7 +95,7 @@ tokio = { version = "1.54.1", default-features = false, features = [
   "macros",
   "rt-multi-thread",
 ] }
-vetis-macros = { path = "../vetis-macros" }
+vetis-macros = { git = "https://github.com/vetis-server/vetis-macros" }
 
 # [patch."https://github.com/vetis-server/vetis"]
 # vetis = { path = "../vetis/vetis" }

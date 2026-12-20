@@ -2521,6 +2521,7 @@ dependencies = [
 [[package]]
 name = "vetis-macros"
 version = "0.1.3"
+source = "git+https://github.com/vetis-server/vetis-macros#3fed87ce8cbb4455b4d5cee1e4a0245d21fa0e02"
 dependencies = [
  "proc-macro2",
  "quote",
