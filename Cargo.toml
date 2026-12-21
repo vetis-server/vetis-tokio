@@ -98,6 +98,6 @@ tokio = { version = "1.54.1", default-features = false, features = [
 vetis-macros = { version = "0.1.4-dev.1" }
 
 [patch.crates-io]
-vetis = { path = "../vetis/vetis" }
+# vetis = { path = "../vetis/vetis" }
 # vetis-macros = { path = "../vetis-macros" }
 # vetis-matchers = { path = "../vetis-matchers" }

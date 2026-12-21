@@ -2481,6 +2481,8 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vetis"
 version = "0.1.8-dev.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c5dc59a3205e0842293db616461afb31881cc4ebb6140063b8e7a658ce7fb752"
 dependencies = [
  "cel",
  "compact_str",
