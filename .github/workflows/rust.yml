@@ -24,36 +24,11 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
-    - name: Checkout repository (vetis)
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-          persist-credentials: false
-          repository: "vetis-server/vetis"
-          path: '../vetis'
-          ref: 'api_fixes'
-          submodules: false
-
-    - name: Checkout repository (vetis-macros)
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-          persist-credentials: false
-          repository: "vetis-server/vetis-macros"
-          path: '../vetis-macros'
-          submodules: false
-
-    - name: Checkout repository (vetis-matchers)
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-          persist-credentials: false
-          repository: "vetis-server/vetis-matchers"
-          path: '../vetis-matchers'
-          submodules: false
-
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
-        submodules: false
+        submodules: true
 
     - name: Cache Rust dependencies
       uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
