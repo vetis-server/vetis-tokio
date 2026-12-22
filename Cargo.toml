@@ -75,7 +75,7 @@ tokio = { version = "1.55.0", features = [
 tokio-rustls = { version = "0.26.6", optional = true, default-features = false }
 tracing = "0.1.45"
 typetag = "0.2.22"
-vetis = { version = "0.1.8-dev.1", default-features = false, features = [
+vetis = { version = "0.1.8", default-features = false, features = [
   "multi-threaded",
 ] }
 vetis-matchers = { version = "0.1.1-dev.1" }
